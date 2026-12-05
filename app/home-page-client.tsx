@@ -380,7 +380,7 @@ export function HomePageClient({
         </button>
       </div>
     );
-  }, [goToPrevMonth, isCurrentOrPastMonth, goToNextMonth]);
+  }, [currentMonth, goToPrevMonth, isCurrentOrPastMonth, goToNextMonth]);
 
   return (
     <div className="min-h-screen bg-background">

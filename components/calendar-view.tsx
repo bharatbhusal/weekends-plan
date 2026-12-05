@@ -109,7 +109,7 @@ export function CalendarView({
         </div>
       );
     },
-    [events, isEventOnDay, onSelectEvent, onSelectDayEvents],
+    [events, isEventOnDay, onSelectDayEvents],
   );
 
   return (

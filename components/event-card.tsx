@@ -137,7 +137,7 @@ export function EventCard({
             alt={event.title}
             fill
             sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-            className="object-cover transition-transform hover:scale-105 ease-[cubic-bezier(0.4,0,0.2,1)]"
+            className="object-cover transition-transform hover:scale-105 ease-&lsqb;cubic-bezier(0.4,0,0.2,1)&rsqb;"
             loading="lazy"
           />
         </div>
