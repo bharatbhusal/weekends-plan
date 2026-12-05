@@ -8,7 +8,7 @@ import { LoadingSkeleton } from "@/components/loading-skeleton";
 import { EmptyState } from "@/components/empty-state";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
-import { FaChevronLeft, FaChevronRight } from "react-icons/fa";
+import { FaChevronLeft, FaChevronRight, FaThLarge, FaCalendar } from "react-icons/fa";
 import Image from "next/image";
 import { cn } from "@/lib/utils";
 import { generalizeCity } from "@/lib/city-aliases";
@@ -273,21 +273,6 @@ export function HomePageClient({
     if (hasPrev) setPage((p) => p - 1);
   }, [hasPrev]);
 
-  // Month changes in Calendar View
-  const goToPrevMonth = useCallback(() => {
-    setCurrentMonth((prev) => {
-      const now = new Date();
-      const minDate = new Date(now.getFullYear(), now.getMonth(), 1);
-      const newDate = new Date(prev.getFullYear(), prev.getMonth() - 1, 1);
-      if (newDate < minDate) return prev;
-      return newDate;
-    });
-  }, []);
-
-  const goToNextMonth = useCallback(() => {
-    setCurrentMonth((prev) => new Date(prev.getFullYear(), prev.getMonth() + 1, 1));
-  }, []);
-
   const handleFiltersChange = useCallback(
     (newFilters: {
       sources: string[];
@@ -314,49 +299,30 @@ export function HomePageClient({
   const isCalendar = view === "calendar";
   const totalVisible = isCalendar ? calendarEventsCount : visibleEvents;
 
-  function renderCalenderPagination() {
-    return (
-      <div className="flex items-center justify-between gap-2 order-1 sm:order-2 w-full sm:w-auto">
-        <button
-          onClick={goToPrevMonth}
-          disabled={isCurrentOrPastMonth}
-          className={cn(
-            "inline-flex items-center gap-1 px-3 py-1.5 text-sm rounded-lg border transition-colors",
-            isCurrentOrPastMonth
-              ? "border-border/50 text-muted-foreground/50 cursor-not-allowed"
-              : "border-border text-foreground hover:bg-accent",
-          )}
-        >
-          <FaChevronLeft className="h-4 w-4" />
-          Previous
-        </button>
-        <span className="text-sm font-semibold text-muted-foreground px-2 min-w-[120px] text-center">
-          {new Intl.DateTimeFormat("en-IN", {
-            month: "long",
-            year: "numeric",
-          }).format(currentMonth)}
-        </span>
-        <button
-          onClick={goToNextMonth}
-          className="inline-flex items-center gap-1 px-3 py-1.5 text-sm rounded-lg border border-border text-foreground hover:bg-accent transition-colors"
-        >
-          Next
-          <FaChevronRight className="h-4 w-4" />
-        </button>
-      </div>
-    );
-  }
+  const goToPrevMonth = useCallback(() => {
+    setCurrentMonth((prev) => {
+      const now = new Date();
+      const minDate = new Date(now.getFullYear(), now.getMonth(), 1);
+      const newDate = new Date(prev.getFullYear(), prev.getMonth() - 1, 1);
+      if (newDate < minDate) return prev;
+      return newDate;
+    });
+  }, []);
+
+  const goToNextMonth = useCallback(() => {
+    setCurrentMonth((prev) => new Date(prev.getFullYear(), prev.getMonth() + 1, 1));
+  }, []);
 
   function renderGridPagination() {
     return (
-      <div className="flex items-center justify-between gap-2 order-1 sm:order-2 w-full sm:w-auto">
+      <div className="flex items-center justify-between gap-2 sm:order-2 w-full sm:w-auto">
         <button
           onClick={goPrev}
           disabled={!hasPrev}
           className={cn(
             "inline-flex items-center gap-1 px-3 py-1.5 text-sm rounded-lg border transition-colors",
             hasPrev
-              ? "border-border text-foreground hover:bg-accent"
+              ? "border-border text-foreground hover:bg-primary"
               : "border-border/50 text-muted-foreground/50 cursor-not-allowed",
           )}
         >
@@ -372,7 +338,7 @@ export function HomePageClient({
           className={cn(
             "inline-flex items-center gap-1 px-3 py-1.5 text-sm rounded-lg border transition-colors",
             hasNext
-              ? "border-border text-foreground hover:bg-accent"
+              ? "border-border text-foreground hover:bg-primary"
               : "border-border/50 text-muted-foreground/50 cursor-not-allowed",
           )}
         >
@@ -382,6 +348,40 @@ export function HomePageClient({
       </div>
     );
   }
+
+  const renderCalenderPagination = useCallback(() => {
+    return (
+      <div className="flex items-center justify-between gap-2 sm:order-2 w-full sm:w-auto">
+        <button
+          onClick={goToPrevMonth}
+          disabled={isCurrentOrPastMonth}
+          className={cn(
+            "inline-flex items-center gap-1 px-3 py-1.5 text-sm rounded-lg border transition-colors",
+            isCurrentOrPastMonth
+              ? "border-border/50 text-muted-foreground/50 cursor-not-allowed"
+              : "border-border text-foreground hover:bg-primary",
+          )}
+        >
+          <FaChevronLeft className="h-4 w-4" />
+          Previous
+        </button>
+        <span className="text-sm font-semibold text-muted-foreground px-2 min-w-[120px] text-center">
+          {new Intl.DateTimeFormat("en-IN", {
+            month: "long",
+            year: "numeric",
+          }).format(currentMonth)}
+        </span>
+        <button
+          onClick={goToNextMonth}
+          className="inline-flex items-center gap-1 px-3 py-1.5 text-sm rounded-lg border border-border text-foreground hover:bg-primary transition-colors"
+        >
+          Next
+          <FaChevronRight className="h-4 w-4" />
+        </button>
+      </div>
+    );
+  }, [goToPrevMonth, isCurrentOrPastMonth, goToNextMonth]);
+
   return (
     <div className="min-h-screen bg-background">
       <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
@@ -421,9 +421,8 @@ export function HomePageClient({
               }}
             />
           ) : (
-            <div className="space-y-4">
+            <div className="space-y-2">
               <div className="flex items-center justify-end flex-wrap">
-                {/* Pagination buttons: different logic for grid vs calendar */}
                 {isCalendar
                   ? renderCalenderPagination()
                   : pages.length > 1 && renderGridPagination()}
@@ -465,7 +464,7 @@ export function HomePageClient({
         onOpenChange={(open) => !open && setSelectedDayEvents(null)}
       >
         <DrawerContent className="max-h-[85vh]">
-          <div className="mx-auto w-full max-w-lg overflow-y-auto px-6 py-4">
+          <div className="mx-auto w-full max-w-7xl overflow-y-auto px-6 py-4 flex flex-col items-center">
             <DrawerHeader className="px-0">
               <DrawerTitle className="text-xl">
                 Events on{" "}
@@ -490,37 +489,6 @@ export function HomePageClient({
               </div>
             )}
 
-            <DrawerFooter className="px-0 mt-4">
-              <DrawerClose asChild>
-                <Button variant="outline" className="w-full">
-                  Close
-                </Button>
-              </DrawerClose>
-            </DrawerFooter>
-          </div>
-        </DrawerContent>
-      </Drawer>
-
-      {/* Single Event Detail Card Drawer */}
-      <Drawer open={!!selectedEvent} onOpenChange={(open) => !open && setSelectedEvent(null)}>
-        <DrawerContent className="max-h-[90vh]">
-          <div className="mx-auto w-full max-w-xl overflow-y-auto px-6 py-4">
-            {selectedEvent && (
-              <>
-                <DrawerHeader className="px-0">
-                  <DrawerTitle className="text-xl">{selectedEvent.title}</DrawerTitle>
-                  <DrawerDescription className="px-0">Event Details & Schedule</DrawerDescription>
-                </DrawerHeader>
-                <div className="py-4">
-                  <EventCard
-                    event={selectedEvent}
-                    variant="box"
-                    isWatched={watchedIds.includes(selectedEvent._id)}
-                    onToggleWatch={handleToggleWatch}
-                  />
-                </div>
-              </>
-            )}
             <DrawerFooter className="px-0 mt-4">
               <DrawerClose asChild>
                 <Button variant="outline" className="w-full">

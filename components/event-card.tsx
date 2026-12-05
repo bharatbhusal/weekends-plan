@@ -29,9 +29,7 @@ function TimeBadge({ start, end }: { start: Date; end?: Date }) {
     );
   }
 
-  return (
-    <Badge className="bg-slate-600/20 text-slate-400 border-slate-600/30 text-xs">{label}</Badge>
-  );
+  return <Badge className="bg-primary/20 text-primary border-primary/30 text-xs">{label}</Badge>;
 }
 
 function renderMarkdown(text: string): string {
@@ -56,26 +54,26 @@ export function EventCard({
 
   if (isLine) {
     return (
-      <div className="group flex gap-4 rounded-lg border bg-card p-4 shadow-sm transition-all hover:shadow-md select-none relative">
-        <div
-          onClick={() => window.open(event.originalUrl, "_blank")}
-          className="flex-1 min-w-0 cursor-pointer"
-        >
+      <div className="group flex gap-4 rounded-lg bg-card p-4 shadow-sm transition-all hover:shadow-md select-none relative cursor-pointer">
+        <div onClick={() => window.open(event.originalUrl, "_blank")} className="flex-1 min-w-0">
           <div className="flex items-center gap-2 mb-1.5">
-            <Badge variant="outline" className={getSourceStyle(event.sourceName).badgeClass}>{getSourceStyle(event.sourceName).label}</Badge>
+            <Badge variant="outline" className={getSourceStyle(event.sourceName).badgeClass}>
+              {getSourceStyle(event.sourceName).label}
+            </Badge>
             <TimeBadge start={event.startDateTime} end={event.endDateTime} />
           </div>
           <h3 className="font-semibold leading-snug truncate">{event.title}</h3>
           <div className="flex items-center gap-1.5 mt-1.5 text-xs text-muted-foreground">
-            <FaCalendar className="h-3 w-3" />
-            <span>{formatDateRange(event.startDateTime, event.endDateTime)}</span>
+            <span className="truncate">
+              {formatDateRange(event.startDateTime, event.endDateTime)}
+            </span>
           </div>
           <div className="flex items-center gap-1.5 mt-1 text-xs text-muted-foreground">
             {event.eventType === "online" ? (
               <span className="truncate">Online</span>
             ) : (
               <>
-                <FaMapPin className="h-3 w-3 shrink-0" />
+                <FaMapPin className="h-3 w-3 shrink-0 opacity-70" />
                 <span className="truncate">
                   {event.location.address || event.location.city || event.location.name}
                 </span>
@@ -93,10 +91,10 @@ export function EventCard({
                 onToggleWatch(event._id);
               }}
               className={cn(
-                "p-1.5 rounded-full border bg-background/80 backdrop-blur hover:bg-background transition-colors shrink-0 shadow-sm",
+                "p-1.5 rounded-full border bg-background/80 backdrop-blur hover:bg-background transition-colors shrink-0 shadow-sm cursor-pointer",
                 isWatched
                   ? "text-amber-500 border-amber-500/25 bg-amber-500/5 hover:bg-amber-500/10"
-                  : "text-muted-foreground hover:text-foreground",
+                  : "text-muted-foreground hover:text-primary",
               )}
               title={isWatched ? "Remove from watchlist" : "Watch event"}
             >
@@ -112,7 +110,7 @@ export function EventCard({
   const style = getSourceStyle(event.sourceName);
 
   return (
-    <div className="group relative flex flex-col rounded-lg border bg-card shadow-sm transition-all hover:shadow-md overflow-hidden animate-fade-in">
+    <div className="group relative flex flex-col rounded-lg border border-border bg-card shadow-sm transition-all hover:shadow-md overflow-hidden animate-fade-in cursor-pointer">
       {onToggleWatch && (
         <button
           onClick={(e) => {
@@ -121,10 +119,10 @@ export function EventCard({
             onToggleWatch(event._id);
           }}
           className={cn(
-            "absolute top-3 right-3 z-10 p-1.5 rounded-full border bg-background/80 backdrop-blur hover:bg-background transition-colors shadow-sm",
+            "absolute top-3 right-3 z-10 p-1.5 rounded-full border bg-background/80 backdrop-blur hover:bg-background transition-colors shadow-sm cursor-pointer",
             isWatched
               ? "text-amber-500 border-amber-500/25 bg-amber-500/5 hover:bg-amber-500/10"
-              : "text-muted-foreground hover:text-foreground",
+              : "text-muted-foreground hover:text-primary",
           )}
           title={isWatched ? "Remove from watchlist" : "Watch event"}
         >
@@ -139,7 +137,7 @@ export function EventCard({
             alt={event.title}
             fill
             sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-            className="object-cover transition-transform group-hover:scale-105"
+            className="object-cover transition-transform hover:scale-105 ease-[cubic-bezier(0.4,0,0.2,1)]"
             loading="lazy"
           />
         </div>
@@ -153,7 +151,9 @@ export function EventCard({
 
       <div className="flex flex-1 flex-col p-5">
         <div className="flex items-center gap-2 mb-3">
-          <Badge variant="outline" className={style.badgeClass}>{style.label}</Badge>
+          <Badge variant="outline" className={style.badgeClass}>
+            {style.label}
+          </Badge>
           <TimeBadge start={event.startDateTime} end={event.endDateTime} />
         </div>
 
@@ -190,7 +190,7 @@ export function EventCard({
           />
         )}
 
-        <div className="mt-4 pt-4 border-t flex items-center justify-between">
+        <div className="mt-4 pt-4 border-t border-border flex items-center justify-between">
           {event.location.city && (
             <Badge variant="outline" className="text-xs">
               {event.location.city}
@@ -202,7 +202,7 @@ export function EventCard({
               href={event.originalUrl}
               target="_blank"
               title="View"
-              className="p-1.5 rounded-full border bg-background/80 backdrop-blur hover:bg-background transition-colors shrink-0 shadow-sm text-muted-foreground hover:text-primary"
+              className="p-1.5 rounded-full border bg-background/80 backdrop-blur hover:bg-background transition-colors shrink-0 shadow-sm cursor-pointer text-muted-foreground hover:text-primary"
             >
               <FaArrowUpRightFromSquare className="h-3.5 w-3.5" />
             </Link>
