@@ -9,8 +9,8 @@ interface LoadingSkeletonProps {
 function SkeletonCard() {
   return (
     <Card className="overflow-hidden">
-      <Skeleton className="aspect-[16/9] rounded-none" />
-      <div className="p-5 space-y-3">
+      <Skeleton className="aspect-[16/9] rounded-md" />
+      <div className="p-4 space-y-3">
         <Skeleton className="h-5 w-20 rounded-full" />
         <Skeleton className="h-6 w-full" />
         <Skeleton className="h-4 w-3/4" />
@@ -51,7 +51,7 @@ export function LoadingSkeleton({ count = 6, view = 'grid' }: LoadingSkeletonPro
   }
 
   return (
-    <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3" role="status" aria-label="Loading events">
+    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" role="status" aria-label="Loading events">
       {Array.from({ length: count }).map((_, i) => (
         <SkeletonCard key={i} />
       ))}

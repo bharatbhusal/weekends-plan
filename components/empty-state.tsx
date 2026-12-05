@@ -1,4 +1,4 @@
-import { FaCalendarTimes } from 'react-icons/fa';
+import { FaCalendar } from 'react-icons/fa';
 import { Button } from '@/components/ui/button';
 
 interface EmptyStateProps {
@@ -10,19 +10,19 @@ interface EmptyStateProps {
 
 export function EmptyState({
   title = 'No events found',
-  description = 'Try adjusting your filters or check back later for new events.',
+  description = 'Try changing your filters or check back later for new events.',
   actionLabel,
   onAction,
 }: EmptyStateProps) {
   return (
-    <div className="flex flex-col items-center justify-center py-20 text-center">
-      <div className="rounded-full bg-muted p-4 mb-4">
-        <FaCalendarTimes className="h-8 w-8 text-muted-foreground" />
+    <div className="flex flex-col items-center justify-center py-24 text-center">
+      <div className="rounded-full bg-primary/10 p-6 mb-6">
+        <FaCalendar className="h-8 w-8 text-primary" />
       </div>
-      <h3 className="text-lg font-semibold">{title}</h3>
-      <p className="text-sm text-muted-foreground mt-1 max-w-sm">{description}</p>
+      <h3 className="text-xl font-bold tracking-tight">{title}</h3>
+      <p className="text-base text-muted-foreground mt-2 max-w-sm">{description}</p>
       {actionLabel && onAction && (
-        <Button variant="outline" className="mt-4" onClick={onAction}>
+        <Button variant="default" className="mt-6" onClick={onAction}>
           {actionLabel}
         </Button>
       )}

@@ -3,6 +3,7 @@ export const BLACKLISTED_TITLES: string[] = [
   "AI & DIGITAL TRANSFORMATION STRATEGIST",
   "15 Day Crash Course",
   "Master Salesforce Headless 360",
+  "143rd Roses Meeting",
 ];
 
 export function isBlacklisted(title: string): boolean {
