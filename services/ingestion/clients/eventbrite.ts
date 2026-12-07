@@ -14,7 +14,18 @@ import {
 } from "./eventbrite.constants";
 
 const JSONLD_RE =
-	/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g;
+	/<script[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g;
+
+const EVENT_TYPES = new Set(["Event", "Festival"]);
+
+function isEventType(type: unknown): boolean {
+	const types = Array.isArray(type) ? type : [type];
+	return types.some(
+		(t) =>
+			typeof t === "string" &&
+			(EVENT_TYPES.has(t) || t.endsWith("Event")),
+	);
+}
 
 interface EbEvent {
 	name?: string;
@@ -45,7 +56,7 @@ function parseJsonLdEvents(html: string): EbEvent[] {
 				Array.isArray(parsed.itemListElement)
 			) {
 				for (const item of parsed.itemListElement) {
-					if (item?.item?.["@type"] === "Event") {
+					if (isEventType(item?.item?.["@type"])) {
 						events.push(item.item);
 					}
 				}
@@ -59,6 +70,27 @@ function parseJsonLdEvents(html: string): EbEvent[] {
 
 function ebCitySlug(city: string): string {
 	return CITY_SLUGS[city] || `india--${city}`;
+}
+
+function parseJsonLdEvent(html: string): EbEvent | null {
+	const re = new RegExp(JSONLD_RE.source, "g");
+	let match: RegExpExecArray | null;
+	while ((match = re.exec(html)) !== null) {
+		try {
+			const parsed = JSON.parse(match[1]);
+			const candidates = Array.isArray(parsed?.["@graph"])
+				? parsed["@graph"]
+				: [parsed];
+			for (const candidate of candidates) {
+				if (isEventType(candidate?.["@type"])) {
+					return candidate as EbEvent;
+				}
+			}
+		} catch {
+			// skip malformed JSON-LD
+		}
+	}
+	return null;
 }
 
 export class EventbriteClient implements Ingester {
@@ -113,6 +145,23 @@ export class EventbriteClient implements Ingester {
 			return true;
 		});
 		return deduped.map((e) => this.normalize(e, city));
+	}
+
+	async fetchOne(rawUrl: string): Promise<NormalizedEvent> {
+		const res = await fetch(rawUrl, {
+			headers: HEADERS,
+			signal: AbortSignal.timeout(TIMEOUT_MS),
+		});
+		if (!res.ok) {
+			throw new Error(`Eventbrite event page returned ${res.status}`);
+		}
+		const html = await res.text();
+		const event = parseJsonLdEvent(html);
+		if (!event) {
+			throw new Error("Eventbrite event not found on page");
+		}
+		const city = event.location?.address?.addressLocality || "";
+		return this.normalize(event, city);
 	}
 
 	private normalize(

@@ -10,6 +10,23 @@ const options: MongoClientOptions = {
 let client: MongoClient | null = null;
 let db: Db | null = null;
 
+async function ensureIndexes(database: Db): Promise<void> {
+  try {
+    await Promise.all([
+      database.collection("users").createIndex({ email: 1 }, { unique: true }),
+      database
+        .collection("mod_logs")
+        .createIndex({ actorId: 1, createdAt: -1 }),
+      database.collection("mod_logs").createIndex({ createdAt: -1 }),
+      database.collection("municipal_events").createIndex({ blacklist: 1 }),
+      database.collection("municipal_events").createIndex({ verified: 1 }),
+      database.collection("municipal_events").createIndex({ originalUrl: 1 }),
+    ]);
+  } catch (err) {
+    console.warn("Index setup failed:", err);
+  }
+}
+
 export async function connectToDatabase(): Promise<Db> {
   if (db) return db;
 
@@ -21,6 +38,7 @@ export async function connectToDatabase(): Promise<Db> {
   client = new MongoClient(uri, options);
   await client.connect();
   db = client.db('events_db');
+  await ensureIndexes(db);
   return db;
 }
 

@@ -39,6 +39,21 @@ function parseUtc(date: string, time: string): Date {
 	return new Date(`${date}T${time}Z`);
 }
 
+const NEXT_DATA_RE =
+	/<script id="__NEXT_DATA__" type="application\/json">([\s\S]*?)<\/script>/;
+
+function parseNextData(
+	html: string,
+): Record<string, any> | null {
+	const match = html.match(NEXT_DATA_RE);
+	if (!match) return null;
+	try {
+		return JSON.parse(match[1]);
+	} catch {
+		return null;
+	}
+}
+
 export class KonfhubClient implements Ingester {
 	readonly id = "konfhub";
 
@@ -63,6 +78,45 @@ export class KonfhubClient implements Ingester {
 		);
 
 		return filtered.map((e) => this.normalize(e));
+	}
+
+	async fetchOne(rawUrl: string): Promise<NormalizedEvent> {
+		const res = await fetch(rawUrl, {
+			headers: {
+				"User-Agent": "Mozilla/5.0 (compatible; WeekendsPlan/1.0)",
+				Accept: "text/html",
+			},
+			signal: AbortSignal.timeout(TIMEOUT_MS),
+		});
+		if (!res.ok) {
+			throw new Error(`KonfHub event page returned ${res.status}`);
+		}
+		const html = await res.text();
+		const nextData = parseNextData(html);
+		const eventData = nextData?.props?.pageProps?.eventData;
+		if (!eventData?.event_id) {
+			throw new Error("KonfHub event not found on page");
+		}
+		const raw: RawKonfhubEvent = {
+			name: eventData.name,
+			event_id: eventData.event_id,
+			event_url: eventData.event_url,
+			featured_url: `https://konfhub.com/${eventData.event_url}`,
+			event_poster_url: eventData.event_poster_url,
+			start_date: eventData.start_date,
+			start_time: eventData.start_time,
+			end_date: eventData.end_date,
+			end_time: eventData.end_time,
+			is_free: !!eventData.is_free,
+			is_virtual: !!eventData.is_virtual,
+			venue: eventData.venue,
+			featured_category: Array.isArray(eventData.event_category)
+				? eventData.event_category[0]
+				: undefined,
+			city: eventData.city,
+			country: eventData.country,
+		};
+		return this.normalize(raw);
 	}
 
 	private normalize(raw: RawKonfhubEvent): NormalizedEvent {

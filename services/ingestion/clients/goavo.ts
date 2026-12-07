@@ -95,6 +95,26 @@ export class GoavoClient implements Ingester {
 		return filtered.map((e) => this.normalize(e));
 	}
 
+	async fetchOne(rawUrl: string): Promise<NormalizedEvent> {
+		const slug = new URL(rawUrl).searchParams.get("slug");
+		if (!slug) {
+			throw new Error("GoAvo URL is missing the slug");
+		}
+		const res = await fetch(
+			`${API_BASE}${LIST_PATH}/${encodeURIComponent(slug)}`,
+			{ signal: AbortSignal.timeout(TIMEOUT_MS) },
+		);
+		if (!res.ok) {
+			throw new Error(`GoAvo event API returned ${res.status}`);
+		}
+		const body: { data?: RawGoavoEvent } = await res.json();
+		const raw = body.data;
+		if (!raw?.id || !raw?.title) {
+			throw new Error("GoAvo event not found");
+		}
+		return this.normalize(raw);
+	}
+
 	private normalize(raw: RawGoavoEvent): NormalizedEvent {
 		const deterministicId = makeEventId(ID_PREFIX, raw.id);
 

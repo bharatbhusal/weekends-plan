@@ -6,7 +6,13 @@ import { EventGrid } from "@/components/event-grid";
 import { EventFilters } from "@/components/event-filters";
 import { LoadingSkeleton } from "@/components/loading-skeleton";
 import { EmptyState } from "@/components/empty-state";
+import { UserAvatar } from "@/components/user-avatar";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { ConfirmDialog } from "@/components/confirm-dialog";
+import { UploadDrawer } from "@/components/mod/upload-drawer";
+import { usePreferences } from "@/lib/use-preferences";
+import { DEFAULT_PREFERENCES, toFilters } from "@/types/preferences";
+import { isModerator, UserRole } from "@/types/user";
 import { Button } from "@/components/ui/button";
 import { FaChevronLeft, FaChevronRight, FaThLarge, FaCalendar } from "react-icons/fa";
 import Image from "next/image";
@@ -32,6 +38,11 @@ interface HomePageClientProps {
   initialSources: string[];
   initialCities: string[];
   title?: string;
+  user?: {
+    name?: string | null;
+    avatar?: string | null;
+    role?: UserRole;
+  } | null;
 }
 
 interface PageInfo {
@@ -44,23 +55,58 @@ interface PageInfo {
   }[];
 }
 
+const BLACKLIST_REASONS = [
+  "Spam",
+  "Scam / fraud",
+  "Selling courses",
+  "Irrelevant / non-tech",
+  "Duplicate",
+  "Misleading",
+  "Other",
+];
+
 export function HomePageClient({
   initialEvents,
   initialSources,
   initialCities,
   title = "Weekends Plan",
+  user,
 }: HomePageClientProps) {
+  const { preferences, loaded } = usePreferences();
+
   const [filters, setFilters] = useState<{
     sources: string[];
     cities: string[];
     eventType: "in-person" | "online" | "";
-  }>({
-    sources: [],
-    cities: ["Hyderabad"],
-    eventType: "in-person",
-  });
+  }>(toFilters(DEFAULT_PREFERENCES));
 
-  const [view, setView] = useState<"grid" | "calendar">("calendar");
+  const [view, setView] = useState<"grid" | "calendar">(
+    DEFAULT_PREFERENCES.view,
+  );
+
+  const canModerate = isModerator(user?.role);
+  const [hiddenIds, setHiddenIds] = useState<string[]>([]);
+  const [verifiedOverrides, setVerifiedOverrides] = useState<
+    Record<string, boolean>
+  >({});
+  const [blacklistTarget, setBlacklistTarget] =
+    useState<NormalizedEvent | null>(null);
+  const [blacklistReason, setBlacklistReason] = useState("");
+  const [blacklistOther, setBlacklistOther] = useState("");
+  const [blacklistBusy, setBlacklistBusy] = useState(false);
+  const [blacklistError, setBlacklistError] = useState<string | null>(null);
+  const [verifyTarget, setVerifyTarget] = useState<NormalizedEvent | null>(
+    null,
+  );
+  const [verifyBusy, setVerifyBusy] = useState(false);
+  const [verifyError, setVerifyError] = useState<string | null>(null);
+  const [uploadOpen, setUploadOpen] = useState(false);
+
+  useEffect(() => {
+    if (!loaded) return;
+    setFilters(toFilters(preferences));
+    setView(preferences.view);
+  }, [loaded, preferences]);
   const [page, setPage] = useState(0);
   const [watchedIds, setWatchedIds] = useState<string[]>([]);
 
@@ -94,29 +140,111 @@ export function HomePageClient({
     });
   }, []);
 
+  const askVerify = useCallback(
+    (id: string) => {
+      setVerifyError(null);
+      setVerifyTarget(
+        initialEvents.find((event) => event._id === id) ?? null,
+      );
+    },
+    [initialEvents],
+  );
+
+  const verifyTargetVerified = verifyTarget
+    ? (verifiedOverrides[verifyTarget._id] ?? verifyTarget.verified ?? false)
+    : false;
+
+  const confirmVerify = useCallback(async () => {
+    if (!verifyTarget) return;
+    const id = verifyTarget._id;
+    setVerifyBusy(true);
+    setVerifyError(null);
+    try {
+      const res = await fetch(`/api/mod/events/${id}/verify`, {
+        method: verifyTargetVerified ? "DELETE" : "POST",
+      });
+      if (!res.ok) {
+        const body = await res.json().catch(() => null);
+        setVerifyError(body?.error?.message ?? "Action failed.");
+        return;
+      }
+      setVerifiedOverrides((prev) => ({
+        ...prev,
+        [id]: !verifyTargetVerified,
+      }));
+      setVerifyTarget(null);
+    } catch {
+      setVerifyError("Network error.");
+    } finally {
+      setVerifyBusy(false);
+    }
+  }, [verifyTarget, verifyTargetVerified]);
+
+  const submitBlacklist = useCallback(async () => {
+    if (!blacklistTarget) return;
+    setBlacklistBusy(true);
+    setBlacklistError(null);
+    const reason =
+      blacklistReason === "Other"
+        ? blacklistOther.trim()
+        : blacklistReason;
+    try {
+      const res = await fetch(
+        `/api/mod/events/${blacklistTarget._id}/blacklist`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ reason: reason || undefined }),
+        },
+      );
+      if (!res.ok) {
+        const body = await res.json().catch(() => null);
+        setBlacklistError(
+          body?.error?.message ?? "Could not blacklist the event.",
+        );
+        return;
+      }
+      setHiddenIds((prev) => [...prev, blacklistTarget._id]);
+      setBlacklistTarget(null);
+      setBlacklistReason("");
+      setBlacklistOther("");
+    } catch {
+      setBlacklistError("Network error.");
+    } finally {
+      setBlacklistBusy(false);
+    }
+  }, [blacklistTarget, blacklistReason, blacklistOther]);
+
   const filteredEvents = useMemo(() => {
-    return initialEvents.filter((event) => {
-      if (filters.sources.length > 0 && !filters.sources.includes(event.sourceName)) {
-        return false;
-      }
+    return initialEvents
+      .filter((event) => !hiddenIds.includes(event._id))
+      .map((event) =>
+        verifiedOverrides[event._id] !== undefined
+          ? { ...event, verified: verifiedOverrides[event._id] }
+          : event,
+      )
+      .filter((event) => {
+        if (filters.sources.length > 0 && !filters.sources.includes(event.sourceName)) {
+          return false;
+        }
 
-      if (
-        filters.cities.length > 0 &&
-        !filters.cities.includes(generalizeCity(event.location.city) || "")
-      ) {
-        return false;
-      }
+        if (
+          filters.cities.length > 0 &&
+          !filters.cities.includes(generalizeCity(event.location.city) || "")
+        ) {
+          return false;
+        }
 
-      if (filters.eventType === "in-person" && event.eventType === "online") {
-        return false;
-      }
-      if (filters.eventType === "online" && event.eventType !== "online") {
-        return false;
-      }
+        if (filters.eventType === "in-person" && event.eventType === "online") {
+          return false;
+        }
+        if (filters.eventType === "online" && event.eventType !== "online") {
+          return false;
+        }
 
-      return true;
-    });
-  }, [initialEvents, filters]);
+        return true;
+      });
+  }, [initialEvents, filters, hiddenIds, verifiedOverrides]);
 
   // Filter events that have been explicitly pinned/watched
   const watchedEvents = useMemo(() => {
@@ -295,9 +423,12 @@ export function HomePageClient({
     [],
   );
 
-  const handleViewChange = useCallback((newView: "grid" | "calendar") => {
-    setView(newView);
-  }, []);
+  const handleViewChange = useCallback(
+    (newView: "grid" | "calendar") => {
+      setView(newView);
+    },
+    [],
+  );
 
   const isCurrentOrPastMonth = useMemo(() => {
     const now = new Date();
@@ -400,7 +531,10 @@ export function HomePageClient({
             <Image src="/icon.png" alt="" width={28} height={28} className="h-7 w-7" />
             <h1 className="text-xl font-bold tracking-tight">{title}</h1>
           </div>
-          <ThemeToggle />
+          <div className="flex items-center gap-2">
+            <ThemeToggle />
+            <UserAvatar name={user?.name} avatar={user?.avatar} />
+          </div>
         </div>
       </header>
 
@@ -412,6 +546,8 @@ export function HomePageClient({
           onFiltersChange={handleFiltersChange}
           view={view}
           onViewChange={handleViewChange}
+          canModerate={canModerate}
+          onUploadClick={() => setUploadOpen(true)}
         />
 
         <div className="mt-2">
@@ -423,11 +559,7 @@ export function HomePageClient({
               description="Try changing your filters."
               actionLabel="Clear filters"
               onAction={() => {
-                setFilters({
-                  sources: [],
-                  cities: ["Hyderabad"],
-                  eventType: "in-person",
-                });
+                setFilters(toFilters(DEFAULT_PREFERENCES));
               }}
             />
           ) : (
@@ -460,6 +592,14 @@ export function HomePageClient({
                         events={weekendEvents}
                         watchedIds={watchedIds}
                         onToggleWatch={handleToggleWatch}
+                        canModerate={canModerate}
+                        onBlacklist={(id) =>
+                          setBlacklistTarget(
+                            initialEvents.find((event) => event._id === id) ??
+                              null,
+                          )
+                        }
+                        onVerify={askVerify}
                       />
                     </section>
                   )}
@@ -477,6 +617,14 @@ export function HomePageClient({
                       events={section.events}
                       watchedIds={watchedIds}
                       onToggleWatch={handleToggleWatch}
+                      canModerate={canModerate}
+                      onBlacklist={(id) =>
+                        setBlacklistTarget(
+                          initialEvents.find((event) => event._id === id) ??
+                            null,
+                        )
+                      }
+                      onVerify={askVerify}
                     />
                   </section>
                 ))
@@ -513,6 +661,13 @@ export function HomePageClient({
                   events={selectedDayEvents.events}
                   watchedIds={watchedIds}
                   onToggleWatch={handleToggleWatch}
+                  canModerate={canModerate}
+                  onBlacklist={(id) =>
+                    setBlacklistTarget(
+                      initialEvents.find((event) => event._id === id) ?? null,
+                    )
+                  }
+                  onVerify={askVerify}
                 />
               </div>
             )}
@@ -527,6 +682,121 @@ export function HomePageClient({
           </div>
         </DrawerContent>
       </Drawer>
+
+      {/* Blacklist reason drawer */}
+      <Drawer
+        open={!!blacklistTarget}
+        onOpenChange={(open) => {
+          if (!open) {
+            setBlacklistTarget(null);
+            setBlacklistReason("");
+            setBlacklistOther("");
+            setBlacklistError(null);
+          }
+        }}
+      >
+        <DrawerContent className="max-h-[85vh]">
+          <div className="mx-auto w-full max-w-lg overflow-y-auto px-6 py-4">
+            <DrawerHeader className="px-0">
+              <DrawerTitle>Blacklist event</DrawerTitle>
+              <DrawerDescription className="line-clamp-2">
+                {blacklistTarget?.title}
+              </DrawerDescription>
+            </DrawerHeader>
+
+            <div className="space-y-4 py-2">
+              <fieldset className="space-y-2">
+                <legend className="text-sm font-medium">
+                  Reason (optional)
+                </legend>
+                <div className="flex flex-wrap gap-2">
+                  {BLACKLIST_REASONS.map((reason) => (
+                    <button
+                      key={reason}
+                      type="button"
+                      aria-pressed={blacklistReason === reason}
+                      onClick={() =>
+                        setBlacklistReason(
+                          blacklistReason === reason ? "" : reason,
+                        )
+                      }
+                      className={cn(
+                        "rounded-full border px-3 py-1.5 text-sm transition-colors",
+                        blacklistReason === reason
+                          ? "border-destructive bg-destructive/15 text-destructive"
+                          : "border-border text-muted-foreground hover:bg-accent hover:text-foreground",
+                      )}
+                    >
+                      {reason}
+                    </button>
+                  ))}
+                </div>
+              </fieldset>
+
+              {blacklistReason === "Other" && (
+                <div className="space-y-2">
+                  <label
+                    htmlFor="blacklist-other"
+                    className="text-sm font-medium"
+                  >
+                    Specific reason
+                  </label>
+                  <input
+                    id="blacklist-other"
+                    value={blacklistOther}
+                    onChange={(event) => setBlacklistOther(event.target.value)}
+                    className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                    placeholder="Describe why this event should be blacklisted"
+                  />
+                </div>
+              )}
+
+              {blacklistError && (
+                <p className="text-sm text-destructive" role="alert">
+                  {blacklistError}
+                </p>
+              )}
+            </div>
+
+            <DrawerFooter className="px-0">
+              <Button
+                variant="destructive"
+                onClick={submitBlacklist}
+                disabled={blacklistBusy}
+              >
+                {blacklistBusy ? "Blacklisting…" : "Blacklist event"}
+              </Button>
+              <DrawerClose asChild>
+                <Button variant="outline">Cancel</Button>
+              </DrawerClose>
+            </DrawerFooter>
+          </div>
+        </DrawerContent>
+      </Drawer>
+
+      <UploadDrawer open={uploadOpen} onOpenChange={setUploadOpen} />
+
+      <ConfirmDialog
+        open={!!verifyTarget}
+        onOpenChange={(open) => {
+          if (!open) {
+            setVerifyTarget(null);
+            setVerifyError(null);
+          }
+        }}
+        title={
+          verifyTargetVerified ? "Unverify this event?" : "Verify this event?"
+        }
+        description={
+          verifyTargetVerified
+            ? "The verified badge will be removed from the event card."
+            : "This marks the event as reviewed and confirmed as legitimate."
+        }
+        confirmLabel={verifyTargetVerified ? "Unverify" : "Verify"}
+        busy={verifyBusy}
+        error={verifyError}
+        onConfirm={confirmVerify}
+      />
     </div>
   );
 }

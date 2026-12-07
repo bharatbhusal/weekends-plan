@@ -2,7 +2,7 @@ import Link from "next/link";
 import { NormalizedEvent } from "@/types/event";
 import { Badge } from "@/components/ui/badge";
 import { AddToCalendar } from "@/components/add-to-calendar";
-import { FaCalendar, FaMapPin, FaStar } from "react-icons/fa";
+import { FaCalendar, FaMapPin, FaStar, FaCheckCircle, FaBan } from "react-icons/fa";
 import { FaArrowUpRightFromSquare } from "react-icons/fa6";
 import { formatDateRange, timeUntilEvent, cn } from "@/lib/utils";
 import { marked } from "marked";
@@ -14,6 +14,69 @@ interface EventCardProps {
   variant?: "box" | "line" | "default" | "compact" | "featured";
   isWatched?: boolean;
   onToggleWatch?: (id: string) => void;
+  canModerate?: boolean;
+  onBlacklist?: (id: string) => void;
+  onVerify?: (id: string) => void;
+}
+
+function VerifiedBadge() {
+  return (
+    <Badge className="border-emerald-600/30 bg-emerald-600/20 text-emerald-400">
+      <FaCheckCircle className="mr-1 h-3 w-3" />
+      Verified
+    </Badge>
+  );
+}
+
+function ModerationButtons({
+  event,
+  canModerate,
+  onBlacklist,
+  onVerify,
+}: {
+  event: NormalizedEvent;
+  canModerate?: boolean;
+  onBlacklist?: (id: string) => void;
+  onVerify?: (id: string) => void;
+}) {
+  if (!canModerate) return null;
+  return (
+    <>
+      {onVerify && (
+        <button
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            onVerify(event._id);
+          }}
+          aria-label={event.verified ? "Unverify event" : "Verify event"}
+          title={event.verified ? "Unverify event" : "Verify event"}
+          className={cn(
+            "cursor-pointer rounded-full border bg-background/80 p-1.5 shadow-sm backdrop-blur transition-colors hover:bg-background",
+            event.verified
+              ? "border-emerald-500/30 text-emerald-500"
+              : "text-muted-foreground hover:text-emerald-500",
+          )}
+        >
+          <FaCheckCircle className="h-3.5 w-3.5" />
+        </button>
+      )}
+      {onBlacklist && (
+        <button
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            onBlacklist(event._id);
+          }}
+          aria-label="Blacklist event"
+          title="Blacklist event"
+          className="cursor-pointer rounded-full border bg-background/80 p-1.5 text-muted-foreground shadow-sm backdrop-blur transition-colors hover:bg-background hover:text-destructive"
+        >
+          <FaBan className="h-3.5 w-3.5" />
+        </button>
+      )}
+    </>
+  );
 }
 
 function TimeBadge({ start, end }: { start: Date; end?: Date }) {
@@ -45,6 +108,9 @@ export function EventCard({
   variant = "box",
   isWatched = false,
   onToggleWatch,
+  canModerate,
+  onBlacklist,
+  onVerify,
 }: EventCardProps) {
   const isLine = variant === "line" || variant === "compact";
   const now = new Date();
@@ -60,6 +126,7 @@ export function EventCard({
             <Badge variant="outline" className={getSourceStyle(event.sourceName).badgeClass}>
               {getSourceStyle(event.sourceName).label}
             </Badge>
+            {event.verified && <VerifiedBadge />}
             <TimeBadge start={event.startDateTime} end={event.endDateTime} />
           </div>
           <h3 className="font-semibold leading-snug truncate">{event.title}</h3>
@@ -101,6 +168,12 @@ export function EventCard({
               <FaStar className={cn("h-3.5 w-3.5", isWatched && "fill-amber-500")} />
             </button>
           )}
+          <ModerationButtons
+            event={event}
+            canModerate={canModerate}
+            onBlacklist={onBlacklist}
+            onVerify={onVerify}
+          />
           <AddToCalendar event={event} />
         </div>
       </div>
@@ -154,6 +227,7 @@ export function EventCard({
           <Badge variant="outline" className={style.badgeClass}>
             {style.label}
           </Badge>
+          {event.verified && <VerifiedBadge />}
           <TimeBadge start={event.startDateTime} end={event.endDateTime} />
         </div>
 
@@ -197,6 +271,12 @@ export function EventCard({
             </Badge>
           )}
           <div className="ml-auto flex items-center gap-1">
+            <ModerationButtons
+              event={event}
+              canModerate={canModerate}
+              onBlacklist={onBlacklist}
+              onVerify={onVerify}
+            />
             <AddToCalendar event={event} />
             <Link
               href={event.originalUrl}

@@ -97,6 +97,59 @@ export class LumaClient implements Ingester {
 		return allEvents;
 	}
 
+	async fetchOne(rawUrl: string): Promise<NormalizedEvent> {
+		const slug = new URL(rawUrl).pathname.replace(/^\/+|\/+$/g, "");
+		if (!slug) {
+			throw new Error("Luma event URL is missing a slug");
+		}
+
+		const apiHosts = ["https://api.lu.ma", "https://api.luma.com"];
+		let apiId: string | undefined;
+		for (const host of apiHosts) {
+			try {
+				const lookupUrl = new URL(`${host}/url`);
+				lookupUrl.searchParams.set("url", slug);
+				const lookupRes = await fetch(lookupUrl.toString(), {
+					headers: HEADERS,
+				});
+				if (!lookupRes.ok) continue;
+				const lookup = await lookupRes.json();
+				apiId =
+					lookup?.api_id ??
+					lookup?.event?.api_id ??
+					lookup?.data?.api_id;
+				if (apiId) break;
+			} catch {
+				// try the next host
+			}
+		}
+		if (!apiId) {
+			throw new Error("Could not resolve Luma event from URL");
+		}
+
+		const res = await fetch(
+			`https://api.lu.ma/event/get?event_api_id=${encodeURIComponent(apiId)}`,
+			{ headers: HEADERS },
+		);
+		if (!res.ok) {
+			throw new Error(`Luma event API returned ${res.status}`);
+		}
+		const body = await res.json();
+		const event = body?.event ?? body?.data?.event ?? body?.data;
+		if (!event?.name) {
+			throw new Error("Luma event not found");
+		}
+		const normalized = this.normalize({
+			api_id: apiId,
+			event: { ...event, api_id: apiId },
+			start_at: event.start_at,
+		});
+		if (!normalized) {
+			throw new Error("Luma event could not be normalized");
+		}
+		return normalized;
+	}
+
 	private async fetchPaginated(params: {
 		slug?: string;
 	}): Promise<NormalizedEvent[]> {
