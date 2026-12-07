@@ -1,7 +1,7 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { FaCalendar, FaGlobe, FaMapPin, FaThLarge, FaTimes } from "react-icons/fa";
+import { FaCalendar, FaGlobe, FaMapPin, FaPlus, FaThLarge, FaTimes } from "react-icons/fa";
 import { cn } from "@/lib/utils";
 
 interface FilterState {
@@ -17,6 +17,8 @@ interface EventFiltersProps {
   onFiltersChange: (filters: FilterState) => void;
   view: "grid" | "calendar";
   onViewChange: (view: "grid" | "calendar") => void;
+  canModerate?: boolean;
+  onUploadClick?: () => void;
 }
 
 export function EventFilters({
@@ -26,6 +28,8 @@ export function EventFilters({
   onFiltersChange,
   view,
   onViewChange,
+  canModerate,
+  onUploadClick,
 }: EventFiltersProps) {
   const clearAll = () => {
     onFiltersChange({
@@ -80,6 +84,18 @@ export function EventFilters({
               </select>
               <FaMapPin className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             </div>
+            {canModerate && onUploadClick && (
+              <Button
+                variant="outline"
+                size="icon"
+                onClick={onUploadClick}
+                aria-label="Upload event"
+                title="Upload event"
+                className="shrink-0"
+              >
+                <FaPlus className="h-4 w-4" aria-hidden="true" />
+              </Button>
+            )}
           </div>
         </div>
 

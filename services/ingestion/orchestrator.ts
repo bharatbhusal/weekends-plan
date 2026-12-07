@@ -3,11 +3,6 @@ import { createIngester } from "./registry";
 import { NormalizedEvent } from "@/types/event";
 import { deduplicate } from "@/services/deduplicator";
 import { generalizeCity } from "@/lib/city-aliases";
-import { BLACKLISTED_TITLES, isBlacklisted } from "./blacklist";
-
-function escapeRegex(s: string): string {
-  return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
 
 export interface IngestionResult {
   totalFetched: number;
@@ -20,6 +15,7 @@ export interface IngestionResult {
     error?: string;
   }>;
 }
+
 export async function runIngestionPipeline(): Promise<IngestionResult> {
   console.log("=== Starting ingestion pipeline ===");
 
@@ -71,22 +67,7 @@ export async function runIngestionPipeline(): Promise<IngestionResult> {
     };
   }
 
-  const beforeBlacklist = allEvents.length;
-  allEvents = allEvents.filter((e) => !isBlacklisted(e.title));
-  if (allEvents.length < beforeBlacklist) {
-    console.log(
-      `Blacklist removed ${beforeBlacklist - allEvents.length} events (${allEvents.length} remaining)`,
-    );
-  }
-
-  for (const event of allEvents) {
-    event.location.city = generalizeCity(event.location.city) || undefined;
-  }
-
-  const uniqueEvents = deduplicate(allEvents);
-  console.log(`Dedup: ${allEvents.length} -> ${uniqueEvents.length} unique events`);
-
-  const { MongoClient } = await import("mongodb");
+  const { MongoClient, MongoBulkWriteError } = await import("mongodb");
   const uri = process.env.MONGODB_URI;
   if (!uri) throw new Error("MONGODB_URI not set");
 
@@ -100,36 +81,119 @@ export async function runIngestionPipeline(): Promise<IngestionResult> {
   try {
     await client.connect();
     const db = client.db("events_db");
+    const collection = db.collection<NormalizedEvent>("municipal_events");
 
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const pastMain = await db
-      .collection("municipal_events")
-      .deleteMany({ startDateTime: { $lt: today } });
-    console.log(`Cleaned up ${pastMain.deletedCount} past events from municipal_events`);
-
-    if (BLACKLISTED_TITLES.length > 0) {
-      const blacklistRe = new RegExp(BLACKLISTED_TITLES.map(escapeRegex).join("|"), "i");
-      const purged = await db.collection("municipal_events").deleteMany({ title: blacklistRe });
-      if (purged.deletedCount > 0) {
-        console.log(`Purged ${purged.deletedCount} blacklisted events from municipal_events`);
-      }
+    // Blacklisting is stored on the event documents themselves. Skip any
+    // incoming event whose _id is already blacklisted, before deduplication,
+    // so a blacklisted event cannot merge into a clean duplicate.
+    const blacklistedDocs = await collection
+      .find({ blacklist: { $ne: null } }, { projection: { _id: 1 } })
+      .toArray();
+    const blacklistedIds = new Set(
+      blacklistedDocs.map((doc) => doc._id),
+    );
+    if (blacklistedIds.size > 0) {
+      const before = allEvents.length;
+      allEvents = allEvents.filter((event) => !blacklistedIds.has(event._id));
+      console.log(
+        `Blacklist skipped ${before - allEvents.length} events (${allEvents.length} remaining)`,
+      );
     }
 
-    const writeBatch = async (events: NormalizedEvent[], collectionName: string) => {
-      if (events.length === 0) return { upsertedCount: 0, modifiedCount: 0 };
-      const collection = db.collection<NormalizedEvent>(collectionName);
-      const bulkOps = events.map((event) => ({
-        updateOne: {
-          filter: { _id: event._id },
-          update: { $set: event },
-          upsert: true,
-        },
-      }));
-      return collection.bulkWrite(bulkOps, { ordered: false });
-    };
+    for (const event of allEvents) {
+      event.location.city = generalizeCity(event.location.city) || undefined;
+    }
 
-    const mainResult = await writeBatch(uniqueEvents, "municipal_events");
+    const uniqueEvents = deduplicate(allEvents);
+    console.log(
+      `Dedup: ${allEvents.length} -> ${uniqueEvents.length} unique events`,
+    );
+
+    // Delete events that have already ended. Use endDateTime when present,
+    // otherwise startDateTime, so an event that started yesterday but ends
+    // today is not removed early.
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const pastMain = await collection.deleteMany({
+      $expr: {
+        $lt: [{ $ifNull: ["$endDateTime", "$startDateTime"] }, today],
+      },
+    });
+    console.log(
+      `Cleaned up ${pastMain.deletedCount} past events from municipal_events`,
+    );
+
+    if (uniqueEvents.length === 0) {
+      return {
+        totalFetched: allEvents.length,
+        totalUnique: 0,
+        inserted: 0,
+        modified: 0,
+        sourceResults,
+      };
+    }
+
+    // Two entries with the same _id in one unordered batch can race each
+    // other on upsert and raise a duplicate key error. Keep one per _id.
+    const seenIds = new Set<string>();
+    const writeEvents = uniqueEvents.filter((event) => {
+      if (seenIds.has(event._id)) return false;
+      seenIds.add(event._id);
+      return true;
+    });
+    if (writeEvents.length !== uniqueEvents.length) {
+      console.log(
+        `Skipped ${uniqueEvents.length - writeEvents.length} duplicate _ids before writing`,
+      );
+    }
+
+    const bulkOps = writeEvents.map((event) => ({
+      updateOne: {
+        filter: {
+          _id: event._id,
+          // Never update a moderator-uploaded event. If this filter does not
+          // match, the upsert insert fails on the duplicate _id and is
+          // reported as a write error below, without stopping the batch.
+          $or: [
+            { reporter: "ingestion" },
+            { reporter: { $exists: false } },
+          ],
+        },
+        update: {
+          $set: event,
+          $setOnInsert: {
+            reporter: "ingestion",
+            verified: false,
+            blacklist: null,
+          },
+        },
+        upsert: true,
+      },
+    }));
+
+    let mainResult;
+    try {
+      mainResult = await collection.bulkWrite(bulkOps, {
+        ordered: false,
+      });
+    } catch (err) {
+      if (err instanceof MongoBulkWriteError) {
+        // Some writes failed (a moderator-owned event, or a duplicate _id
+        // that slipped through). The rest were still applied.
+        mainResult = err.result;
+        const writeErrors = err.writeErrors;
+        const failed = Array.isArray(writeErrors)
+          ? writeErrors.length
+          : writeErrors
+            ? 1
+            : 0;
+        console.warn(
+          `Skipped ${failed} writes (moderator-owned events or duplicate _ids); the rest were saved.`,
+        );
+      } else {
+        throw err;
+      }
+    }
 
     console.log(
       `municipal_events: ${mainResult.upsertedCount} inserted, ${mainResult.modifiedCount} updated`,

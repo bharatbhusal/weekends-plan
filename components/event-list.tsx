@@ -5,9 +5,19 @@ interface EventListProps {
   events: NormalizedEvent[]
   watchedIds?: string[]
   onToggleWatch?: (id: string) => void
+  canModerate?: boolean
+  onBlacklist?: (id: string) => void
+  onVerify?: (id: string) => void
 }
 
-export function EventList({ events, watchedIds = [], onToggleWatch }: EventListProps) {
+export function EventList({
+  events,
+  watchedIds = [],
+  onToggleWatch,
+  canModerate,
+  onBlacklist,
+  onVerify,
+}: EventListProps) {
   if (events.length === 0) return null
 
   return (
@@ -19,6 +29,9 @@ export function EventList({ events, watchedIds = [], onToggleWatch }: EventListP
           variant="box"
           isWatched={watchedIds.includes(event._id)}
           onToggleWatch={onToggleWatch}
+          canModerate={canModerate}
+          onBlacklist={onBlacklist}
+          onVerify={onVerify}
         />
       ))}
     </div>

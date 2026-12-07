@@ -8,7 +8,7 @@ export async function getEvents(
 		const db = await connectToDatabase();
 		const events = await db
 			.collection<NormalizedEvent>(collectionName)
-			.find()
+			.find({ blacklist: null })
 			.sort({ startDateTime: 1 })
 			.toArray();
 		return JSON.parse(JSON.stringify(events));

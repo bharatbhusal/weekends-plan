@@ -5,9 +5,19 @@ interface EventGridProps {
   events: NormalizedEvent[]
   watchedIds?: string[]
   onToggleWatch?: (id: string) => void
+  canModerate?: boolean
+  onBlacklist?: (id: string) => void
+  onVerify?: (id: string) => void
 }
 
-export function EventGrid({ events, watchedIds = [], onToggleWatch }: EventGridProps) {
+export function EventGrid({
+  events,
+  watchedIds = [],
+  onToggleWatch,
+  canModerate,
+  onBlacklist,
+  onVerify,
+}: EventGridProps) {
   if (events.length === 0) return null
 
   return (
@@ -19,6 +29,9 @@ export function EventGrid({ events, watchedIds = [], onToggleWatch }: EventGridP
           variant="box"
           isWatched={watchedIds.includes(event._id)}
           onToggleWatch={onToggleWatch}
+          canModerate={canModerate}
+          onBlacklist={onBlacklist}
+          onVerify={onVerify}
         />
       ))}
     </div>

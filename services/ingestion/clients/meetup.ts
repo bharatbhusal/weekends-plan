@@ -105,6 +105,32 @@ export class MeetupClient implements Ingester {
 		);
 	}
 
+	async fetchOne(rawUrl: string): Promise<NormalizedEvent> {
+		const res = await fetch(rawUrl, {
+			headers: HEADERS,
+			signal: AbortSignal.timeout(TIMEOUT_MS),
+		});
+		if (!res.ok) {
+			throw new Error(`Meetup event page returned ${res.status}`);
+		}
+		const html = await res.text();
+		const nextData = parseNextData(html);
+		const apollo = nextData?.props?.pageProps?.__APOLLO_STATE__;
+		if (!apollo) {
+			throw new Error("Meetup event page had no Apollo state");
+		}
+		const events = extractEventsFromApollo(apollo);
+		const event = events[0];
+		if (!event) {
+			throw new Error("Meetup event not found on page");
+		}
+		return this.normalize(
+			event,
+			event.venue?.city ?? "",
+			DEFAULT_CATEGORY,
+		);
+	}
+
 	private async fetchCityCategory(
 		city: string,
 		categoryId: string,
