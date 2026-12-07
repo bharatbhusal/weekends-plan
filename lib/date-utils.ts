@@ -32,6 +32,35 @@ export interface EventSection {
 	key: string;
 }
 
+export interface WeekendRange {
+	start: Date;
+	end: Date;
+}
+
+export function getWeekendRange(now: Date): WeekendRange {
+	const today = startOfDay(now);
+	const day = today.getDay(); // 0 = Sunday, 6 = Saturday
+
+	let saturday: Date;
+	if (day === 6) {
+		saturday = today;
+	} else if (day === 0) {
+		saturday = addDays(today, -1);
+	} else {
+		saturday = addDays(today, 6 - day);
+	}
+
+	const sunday = addDays(saturday, 1);
+	const end = new Date(sunday);
+	end.setHours(23, 59, 59, 999);
+
+	return {
+		// On Sunday the Saturday half is already past, so the weekend starts today.
+		start: day === 0 ? today : saturday,
+		end,
+	};
+}
+
 export function getSection(
 	date: Date,
 	now: Date,
@@ -49,6 +78,13 @@ export function getSection(
 	const tomorrow = addDays(today, 1);
 	if (isSameDay(eventDay, tomorrow))
 		return { label: "Tomorrow", key: "tomorrow" };
+
+	const weekend = getWeekendRange(now);
+	if (
+		eventDay >= startOfDay(weekend.start) &&
+		eventDay <= startOfDay(weekend.end)
+	)
+		return { label: "This Weekend", key: "this-weekend" };
 
 	const weekEnd = addDays(today, 7);
 	if (eventDay > tomorrow && eventDay <= weekEnd)
@@ -74,6 +110,7 @@ export const SECTION_ORDER = [
 	"today",
 	"tomorrow",
 	"this-week",
+	"this-weekend",
 	"this-month",
 ];
 

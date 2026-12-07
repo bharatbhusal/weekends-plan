@@ -12,7 +12,7 @@ import { FaChevronLeft, FaChevronRight, FaThLarge, FaCalendar } from "react-icon
 import Image from "next/image";
 import { cn } from "@/lib/utils";
 import { generalizeCity } from "@/lib/city-aliases";
-import { getSection, isStaticSection, SECTION_ORDER } from "@/lib/date-utils";
+import { getSection, getWeekendRange, isStaticSection, SECTION_ORDER } from "@/lib/date-utils";
 import { watchStorage } from "@/lib/watch-storage";
 import { CalendarView } from "@/components/calendar-view";
 import { EventList } from "@/components/event-list";
@@ -60,7 +60,7 @@ export function HomePageClient({
     eventType: "in-person",
   });
 
-  const [view, setView] = useState<"grid" | "calendar">("grid");
+  const [view, setView] = useState<"grid" | "calendar">("calendar");
   const [page, setPage] = useState(0);
   const [watchedIds, setWatchedIds] = useState<string[]>([]);
 
@@ -122,6 +122,15 @@ export function HomePageClient({
   const watchedEvents = useMemo(() => {
     return filteredEvents.filter((e) => watchedIds.includes(e._id));
   }, [filteredEvents, watchedIds]);
+
+  // Events happening on the coming weekend (today included when it is Sat/Sun)
+  const weekendEvents = useMemo(() => {
+    const { start, end } = getWeekendRange(new Date());
+    return filteredEvents.filter((event) => {
+      const eventStart = new Date(event.startDateTime);
+      return eventStart >= start && eventStart <= end;
+    });
+  }, [filteredEvents]);
 
   const sections = useMemo(() => {
     const now = new Date();
@@ -199,6 +208,7 @@ export function HomePageClient({
         section.key === "live" ||
         section.key === "today" ||
         section.key === "tomorrow" ||
+        section.key === "this-weekend" ||
         section.key === "this-week"
       ) {
         upcomingSections.push(section);
@@ -429,13 +439,31 @@ export function HomePageClient({
               </div>
 
               {isCalendar ? (
-                <CalendarView
-                  events={filteredEvents}
-                  currentMonth={currentMonth}
-                  onMonthChange={setCurrentMonth}
-                  onSelectEvent={setSelectedEvent}
-                  onSelectDayEvents={(date, evts) => setSelectedDayEvents({ date, events: evts })}
-                />
+                <>
+                  <CalendarView
+                    events={filteredEvents}
+                    currentMonth={currentMonth}
+                    onMonthChange={setCurrentMonth}
+                    onSelectEvent={setSelectedEvent}
+                    onSelectDayEvents={(date, evts) => setSelectedDayEvents({ date, events: evts })}
+                  />
+
+                  {weekendEvents.length > 0 && (
+                    <section className="mt-4 animate-fade-in">
+                      <h2 className="text-lg font-semibold flex items-center gap-2 mb-4">
+                        <span className="bg-primary/10 text-primary text-xs font-medium px-2.5 py-0.5 rounded-full">
+                          {weekendEvents.length}
+                        </span>
+                        This Weekend
+                      </h2>
+                      <EventGrid
+                        events={weekendEvents}
+                        watchedIds={watchedIds}
+                        onToggleWatch={handleToggleWatch}
+                      />
+                    </section>
+                  )}
+                </>
               ) : (
                 currentPage.sections.map((section) => (
                   <section key={section.key} className="animate-fade-in">
