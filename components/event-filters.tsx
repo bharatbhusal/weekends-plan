@@ -46,18 +46,18 @@ export function EventFilters({
             <Button
               variant="ghost"
               size="icon"
-              onClick={() => onViewChange("grid")}
-              className={cn(view === "grid" && "bg-primary")}
-            >
-              <FaThLarge className="h-4 w-4" />
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon"
               onClick={() => onViewChange("calendar")}
               className={cn(view === "calendar" && "bg-primary")}
             >
               <FaCalendar className="h-4 w-4" />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => onViewChange("grid")}
+              className={cn(view === "grid" && "bg-primary")}
+            >
+              <FaThLarge className="h-4 w-4" />
             </Button>
 
             <div className="relative flex-1">
