@@ -9,7 +9,7 @@ import { EmptyState } from "@/components/empty-state";
 import { UserAvatar } from "@/components/user-avatar";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { ConfirmDialog } from "@/components/confirm-dialog";
-import { UploadDrawer } from "@/components/mod/upload-drawer";
+import { UploadDialog } from "@/components/mod/upload-dialog";
 import { usePreferences } from "@/lib/use-preferences";
 import { DEFAULT_PREFERENCES, toFilters } from "@/types/preferences";
 import { isModerator, UserRole } from "@/types/user";
@@ -774,7 +774,7 @@ export function HomePageClient({
         </DrawerContent>
       </Drawer>
 
-      <UploadDrawer open={uploadOpen} onOpenChange={setUploadOpen} />
+      <UploadDialog open={uploadOpen} onOpenChange={setUploadOpen} />
 
       <ConfirmDialog
         open={!!verifyTarget}
