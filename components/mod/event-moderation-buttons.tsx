@@ -4,6 +4,11 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/confirm-dialog";
+import {
+  useBlacklistEvent,
+  useUnblacklistEvent,
+  useVerifyEvent,
+} from "@/hooks/use-moderation";
 
 interface EventModerationButtonsProps {
   eventId: string;
@@ -13,13 +18,14 @@ interface EventModerationButtonsProps {
   allowBlacklist?: boolean;
 }
 
+type PendingKind = "verify" | "unverify" | "blacklist" | "unblacklist";
+
 interface PendingAction {
-  path: string;
-  method: "POST" | "DELETE";
+  kind: PendingKind;
   title: string;
   description: string;
   confirmLabel: string;
-  destructive?: boolean;
+  confirmVariant?: "success" | "destructive" | "outline" | "warning";
 }
 
 export function EventModerationButtons({
@@ -31,72 +37,85 @@ export function EventModerationButtons({
 }: EventModerationButtonsProps) {
   const router = useRouter();
   const [pending, setPending] = useState<PendingAction | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+
+  const verify = useVerifyEvent();
+  const blacklist = useBlacklistEvent();
+  const unblacklist = useUnblacklistEvent();
+
+  const busy = verify.busy || blacklist.busy || unblacklist.busy;
+  const error = verify.error ?? blacklist.error ?? unblacklist.error;
+
+  function resetErrors() {
+    verify.reset();
+    blacklist.reset();
+    unblacklist.reset();
+  }
 
   async function confirm() {
     if (!pending) return;
-    setBusy(true);
-    setError(null);
-    try {
-      const res = await fetch(pending.path, { method: pending.method });
-      if (!res.ok) {
-        const body = await res.json().catch(() => null);
-        setError(body?.error?.message ?? "Action failed.");
-        return;
-      }
+
+    let result: unknown;
+    switch (pending.kind) {
+      case "verify":
+        result = await verify.run(eventId, true);
+        break;
+      case "unverify":
+        result = await verify.run(eventId, false);
+        break;
+      case "blacklist":
+        result = await blacklist.run(eventId);
+        break;
+      case "unblacklist":
+        result = await unblacklist.run(eventId);
+        break;
+    }
+
+    if (result) {
       setPending(null);
       router.refresh();
-    } catch {
-      setError("Network error.");
-    } finally {
-      setBusy(false);
     }
   }
 
   function askVerify() {
-    setError(null);
+    resetErrors();
     setPending(
       verified
         ? {
-            path: `/api/mod/events/${eventId}/verify`,
-            method: "DELETE",
+            kind: "unverify",
             title: "Unverify this event?",
             description:
               "The verified badge will be removed from the event card.",
             confirmLabel: "Unverify",
+            confirmVariant: "outline",
           }
         : {
-            path: `/api/mod/events/${eventId}/verify`,
-            method: "POST",
+            kind: "verify",
             title: "Verify this event?",
             description:
               "This marks the event as reviewed and confirmed as legitimate.",
             confirmLabel: "Verify",
+            confirmVariant: "success",
           },
     );
   }
 
   function askBlacklist() {
-    setError(null);
+    resetErrors();
     setPending(
       blacklisted
         ? {
-            path: `/api/mod/events/${eventId}/blacklist`,
-            method: "DELETE",
+            kind: "unblacklist",
             title: "Unblacklist this event?",
-            description:
-              "The event will become visible to everyone again.",
+            description: "The event will become visible to everyone again.",
             confirmLabel: "Unblacklist",
+            confirmVariant: "outline",
           }
         : {
-            path: `/api/mod/events/${eventId}/blacklist`,
-            method: "POST",
+            kind: "blacklist",
             title: "Blacklist this event?",
-            description:
-              "The event will be hidden from the public list.",
+            description: "The event will be hidden from the public list.",
             confirmLabel: "Blacklist",
-            destructive: true,
+            confirmVariant: "destructive",
           },
     );
   }
@@ -107,7 +126,7 @@ export function EventModerationButtons({
         {allowVerify && (
           <Button
             size="sm"
-            variant="outline"
+            variant={verified ? "outline" : "success"}
             disabled={busy}
             onClick={askVerify}
           >
@@ -136,13 +155,13 @@ export function EventModerationButtons({
         onOpenChange={(open) => {
           if (!open) {
             setPending(null);
-            setError(null);
+            resetErrors();
           }
         }}
         title={pending?.title ?? ""}
         description={pending?.description ?? ""}
         confirmLabel={pending?.confirmLabel}
-        destructive={pending?.destructive}
+        confirmVariant={pending?.confirmVariant}
         busy={busy}
         error={error}
         onConfirm={confirm}

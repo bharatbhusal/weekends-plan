@@ -14,15 +14,15 @@ function maskEmail(email: string): string {
 
 const ACTION_VARIANT: Record<
   ModAction,
-  "default" | "secondary" | "destructive" | "outline"
+  "default" | "secondary" | "destructive" | "outline" | "success" | "warning"
 > = {
   upload: "default",
-  verify: "secondary",
+  verify: "success",
   unverify: "outline",
   blacklist: "destructive",
   unblacklist: "outline",
-  promote: "secondary",
-  demote: "outline",
+  promote: "success",
+  demote: "warning",
 };
 
 export default async function LogsPage() {
@@ -67,28 +67,34 @@ export default async function LogsPage() {
                 key={log._id.toString()}
                 className="rounded-lg border border-border bg-card p-4"
               >
-                <div className="flex flex-wrap items-center gap-2">
-                  <Badge variant={ACTION_VARIANT[log.action]}>
-                    {log.action}
-                  </Badge>
-                  <span className="text-sm font-medium">
-                    {showIdentity
-                      ? actor?.name ?? "Unknown user"
-                      : "Moderator"}
-                  </span>
-                  {!showIdentity && actor && (
-                    <span className="text-xs text-muted-foreground">
-                      {maskEmail(actor.email)}
+                <div className="flex flex-col gap-1.5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Badge variant={ACTION_VARIANT[log.action]}>
+                      {log.action}
+                    </Badge>
+                    <span className="text-sm font-medium">
+                      {showIdentity
+                        ? actor?.name ?? "Unknown user"
+                        : "Moderator"}
                     </span>
-                  )}
-                  <span className="ml-auto text-xs text-muted-foreground">
+                    {!showIdentity && actor && (
+                      <span className="break-all text-xs text-muted-foreground">
+                        {maskEmail(actor.email)}
+                      </span>
+                    )}
+                  </div>
+                  <span className="text-xs tabular-nums text-muted-foreground sm:ml-auto">
                     {new Date(log.createdAt).toLocaleString("en-IN")}
                   </span>
                 </div>
                 {(log.eventTitle || log.reason) && (
                   <div className="mt-2 space-y-1 text-sm text-muted-foreground">
-                    {log.eventTitle && <p>{log.eventTitle}</p>}
-                    {log.reason && <p>Reason: {log.reason}</p>}
+                    {log.eventTitle && (
+                      <p className="break-words">{log.eventTitle}</p>
+                    )}
+                    {log.reason && (
+                      <p className="break-words">Reason: {log.reason}</p>
+                    )}
                   </div>
                 )}
               </li>

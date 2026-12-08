@@ -29,7 +29,7 @@ export function AuthAction({
   return (
     <>
       <Button
-        variant="ghost"
+        variant={signedIn ? "destructive" : "default"}
         size="icon"
         aria-label={signedIn ? "Sign out" : "Sign in"}
         title={signedIn ? "Sign out" : "Sign in"}
@@ -58,7 +58,11 @@ export function AuthAction({
 
             <DrawerFooter className="px-0">
               <form action={signedIn ? signOutAction : signInAction}>
-                <Button type="submit" className="w-full">
+                <Button
+                  type="submit"
+                  variant={signedIn ? "destructive" : "default"}
+                  className="w-full"
+                >
                   {signedIn ? "Sign out" : "Continue with Google"}
                 </Button>
               </form>

@@ -10,7 +10,6 @@ interface CalendarViewProps {
   events: NormalizedEvent[];
   currentMonth: Date;
   onMonthChange: (date: Date) => void;
-  onSelectEvent: (event: NormalizedEvent) => void;
   onSelectDayEvents: (date: Date, events: NormalizedEvent[]) => void;
 }
 
@@ -18,7 +17,6 @@ export function CalendarView({
   events,
   currentMonth,
   onMonthChange,
-  onSelectEvent,
   onSelectDayEvents,
 }: CalendarViewProps) {
   // Helper to determine if an event occurs on a specific day (checks both start and span to end)

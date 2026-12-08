@@ -33,35 +33,40 @@ export default async function AdminUsersPage() {
           {users.map((user) => (
             <li
               key={user._id.toString()}
-              className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-card p-4"
+              className="rounded-lg border border-border bg-card p-4"
             >
-              {user.avatar ? (
-                <Image
-                  src={user.avatar}
-                  alt={`${user.name} avatar`}
-                  width={40}
-                  height={40}
-                  className="h-10 w-10 rounded-full object-cover"
-                />
-              ) : (
-                <FaUserCircle
-                  className="h-10 w-10 text-muted-foreground"
-                  aria-hidden="true"
-                />
-              )}
-              <div className="min-w-0 flex-1">
-                <p className="truncate font-medium">{user.name || "Unnamed"}</p>
-                <p className="truncate text-sm text-muted-foreground">
-                  {user.email}
-                </p>
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex min-w-0 items-center gap-3">
+                  {user.avatar ? (
+                    <Image
+                      src={user.avatar}
+                      alt={`${user.name} avatar`}
+                      width={40}
+                      height={40}
+                      className="h-10 w-10 shrink-0 rounded-full object-cover"
+                    />
+                  ) : (
+                    <FaUserCircle
+                      className="h-10 w-10 shrink-0 text-muted-foreground"
+                      aria-hidden="true"
+                    />
+                  )}
+                  <div className="min-w-0">
+                    <p className="break-words font-medium">
+                      {user.name || "Unnamed"}
+                    </p>
+                    <p className="break-all text-sm text-muted-foreground">
+                      {user.email}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-2 sm:shrink-0">
+                  <Badge variant="secondary" className="capitalize">
+                    {user.role}
+                  </Badge>
+                  <RoleToggle userId={user._id.toString()} role={user.role} />
+                </div>
               </div>
-              <Badge variant="secondary" className="capitalize">
-                {user.role}
-              </Badge>
-              <RoleToggle
-                userId={user._id.toString()}
-                role={user.role}
-              />
             </li>
           ))}
         </ul>
