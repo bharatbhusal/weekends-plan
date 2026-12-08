@@ -2,7 +2,6 @@
 
 import { Button } from "@/components/ui/button";
 import { FaCalendar, FaGlobe, FaMapPin, FaPlus, FaThLarge, FaTimes } from "react-icons/fa";
-import { cn } from "@/lib/utils";
 
 interface FilterState {
   sources: string[];
@@ -48,25 +47,27 @@ export function EventFilters({
         <div className="flex flex-1 gap-2">
           <div className="flex w-full items-center gap-2">
             <Button
-              variant="ghost"
+              variant={view === "calendar" ? "default" : "ghost"}
               size="icon"
+              aria-label="Calendar view"
+              aria-pressed={view === "calendar"}
               onClick={() => onViewChange("calendar")}
-              className={cn(view === "calendar" && "bg-primary")}
             >
-              <FaCalendar className="h-4 w-4" />
+              <FaCalendar className="h-4 w-4" aria-hidden="true" />
             </Button>
             <Button
-              variant="ghost"
+              variant={view === "grid" ? "default" : "ghost"}
               size="icon"
+              aria-label="Grid view"
+              aria-pressed={view === "grid"}
               onClick={() => onViewChange("grid")}
-              className={cn(view === "grid" && "bg-primary")}
             >
-              <FaThLarge className="h-4 w-4" />
+              <FaThLarge className="h-4 w-4" aria-hidden="true" />
             </Button>
 
             <div className="relative flex-1">
               <select
-                className="inline-flex w-full items-center justify-center whitespace-nowrap rounded-md border border-input bg-background px-3 py-2 text-sm font-medium ring-offset-background transition-colors hover:bg-primary hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 appearance-none pl-8 pr-6"
+                className="inline-flex w-full items-center justify-center whitespace-nowrap rounded-md border border-input bg-background px-3 py-2 text-sm font-medium ring-offset-background transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 appearance-none pl-8 pr-6"
                 value={filters.cities[0] || ""}
                 onChange={(e) =>
                   onFiltersChange({

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { UserRole } from "@/types/user";
+import { useRoleMutation } from "@/hooks/use-role-mutation";
 
 export function RoleToggle({
   userId,
@@ -15,40 +16,21 @@ export function RoleToggle({
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const mutation = useRoleMutation(userId);
 
   if (role === "admin") {
-    return (
-      <span className="text-xs text-muted-foreground">
-        Admin role comes from the environment
-      </span>
-    );
+    return null;
   }
 
-  const nextRole: UserRole = role === "moderator" ? "user" : "moderator";
+  const nextRole: Extract<UserRole, "user" | "moderator"> =
+    role === "moderator" ? "user" : "moderator";
   const promoting = nextRole === "moderator";
 
   async function confirm() {
-    setBusy(true);
-    setError(null);
-    try {
-      const res = await fetch(`/api/admin/users/${userId}/role`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ role: nextRole }),
-      });
-      if (!res.ok) {
-        const body = await res.json().catch(() => null);
-        setError(body?.error?.message ?? "Could not change the role.");
-        return;
-      }
+    const result = await mutation.run(nextRole);
+    if (result) {
       setOpen(false);
       router.refresh();
-    } catch {
-      setError("Network error.");
-    } finally {
-      setBusy(false);
     }
   }
 
@@ -56,13 +38,13 @@ export function RoleToggle({
     <>
       <Button
         size="sm"
-        variant={role === "moderator" ? "outline" : "default"}
+        variant={promoting ? "success" : "warning"}
         onClick={() => {
-          setError(null);
+          mutation.reset();
           setOpen(true);
         }}
       >
-        {role === "moderator" ? "Demote to user" : "Make moderator"}
+        {promoting ? "Promote" : "Demote"}
       </Button>
 
       <ConfirmDialog
@@ -70,23 +52,19 @@ export function RoleToggle({
         onOpenChange={(next) => {
           if (!next) {
             setOpen(false);
-            setError(null);
+            mutation.reset();
           }
         }}
-        title={
-          promoting
-            ? "Make this user a moderator?"
-            : "Demote this moderator?"
-        }
+        title={promoting ? "Promote to moderator?" : "Demote moderator?"}
         description={
           promoting
             ? "They will be able to upload, verify and blacklist events."
             : "They will lose access to moderation pages and actions."
         }
-        confirmLabel={promoting ? "Make moderator" : "Demote to user"}
-        destructive={!promoting}
-        busy={busy}
-        error={error}
+        confirmLabel={promoting ? "Promote" : "Demote"}
+        confirmVariant={promoting ? "success" : "warning"}
+        busy={mutation.busy}
+        error={mutation.error}
         onConfirm={confirm}
       />
     </>

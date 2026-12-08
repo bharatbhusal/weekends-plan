@@ -65,7 +65,8 @@ export function AddToCalendar({ event }: AddToCalendarProps) {
         <button
           onClick={(e) => e.stopPropagation()}
           title="Add to calendar"
-          className="p-1.5 rounded-full border bg-background/80 backdrop-blur hover:bg-background transition-colors shrink-0 shadow-sm text-muted-foreground hover:text-primary"
+          aria-label="Add to calendar"
+          className="shrink-0 rounded-full border bg-background/80 p-2.5 text-muted-foreground shadow-sm backdrop-blur transition-colors active:bg-accent hover:text-primary"
         >
           <FaCalendar className="h-3.5 w-3.5" />
         </button>

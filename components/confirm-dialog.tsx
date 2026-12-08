@@ -1,6 +1,6 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
+import { Button, ButtonProps } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -16,7 +16,7 @@ interface ConfirmDialogProps {
   title: string;
   description: string;
   confirmLabel?: string;
-  destructive?: boolean;
+  confirmVariant?: ButtonProps["variant"];
   busy?: boolean;
   error?: string | null;
   onConfirm: () => void;
@@ -28,7 +28,7 @@ export function ConfirmDialog({
   title,
   description,
   confirmLabel = "Confirm",
-  destructive = false,
+  confirmVariant = "default",
   busy = false,
   error,
   onConfirm,
@@ -54,7 +54,7 @@ export function ConfirmDialog({
             Cancel
           </Button>
           <Button
-            variant={destructive ? "destructive" : "default"}
+            variant={confirmVariant}
             onClick={onConfirm}
             disabled={busy}
           >

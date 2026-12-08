@@ -21,7 +21,7 @@ interface EventCardProps {
 
 function VerifiedBadge() {
   return (
-    <Badge className="border-emerald-600/30 bg-emerald-600/20 text-emerald-400">
+    <Badge className="border-success/30 bg-success/20 text-success">
       <FaCheckCircle className="mr-1 h-3 w-3" />
       Verified
     </Badge>
@@ -52,13 +52,13 @@ function ModerationButtons({
           aria-label={event.verified ? "Unverify event" : "Verify event"}
           title={event.verified ? "Unverify event" : "Verify event"}
           className={cn(
-            "cursor-pointer rounded-full border bg-background/80 p-1.5 shadow-sm backdrop-blur transition-colors hover:bg-background",
+            "cursor-pointer rounded-full border bg-background/80 p-2.5 shadow-sm backdrop-blur transition-colors active:bg-accent",
             event.verified
-              ? "border-emerald-500/30 text-emerald-500"
-              : "text-muted-foreground hover:text-emerald-500",
+              ? "border-success/30 text-success"
+              : "text-muted-foreground",
           )}
         >
-          <FaCheckCircle className="h-3.5 w-3.5" />
+          <FaCheckCircle className="h-4 w-4" />
         </button>
       )}
       {onBlacklist && (
@@ -70,9 +70,9 @@ function ModerationButtons({
           }}
           aria-label="Blacklist event"
           title="Blacklist event"
-          className="cursor-pointer rounded-full border bg-background/80 p-1.5 text-muted-foreground shadow-sm backdrop-blur transition-colors hover:bg-background hover:text-destructive"
+          className="cursor-pointer rounded-full border bg-background/80 p-2.5 text-muted-foreground shadow-sm backdrop-blur transition-colors active:bg-accent"
         >
-          <FaBan className="h-3.5 w-3.5" />
+          <FaBan className="h-4 w-4" />
         </button>
       )}
     </>
@@ -85,8 +85,8 @@ function TimeBadge({ start, end }: { start: Date; end?: Date }) {
 
   if (isLive) {
     return (
-      <Badge className="animate-blink bg-red-600/20 text-red-400 border-red-600/30">
-        <span className="mr-1 h-1.5 w-1.5 rounded-full bg-red-400" />
+      <Badge className="animate-blink border-destructive/30 bg-destructive/20 text-destructive">
+        <span className="mr-1 h-1.5 w-1.5 rounded-full bg-destructive" />
         Live
       </Badge>
     );
@@ -158,14 +158,15 @@ export function EventCard({
                 onToggleWatch(event._id);
               }}
               className={cn(
-                "p-1.5 rounded-full border bg-background/80 backdrop-blur hover:bg-background transition-colors shrink-0 shadow-sm cursor-pointer",
+                "shrink-0 cursor-pointer rounded-full border bg-background/80 p-2.5 shadow-sm backdrop-blur transition-colors active:bg-accent",
                 isWatched
-                  ? "text-amber-500 border-amber-500/25 bg-amber-500/5 hover:bg-amber-500/10"
+                  ? "border-warning/30 bg-warning/10 text-warning"
                   : "text-muted-foreground hover:text-primary",
               )}
               title={isWatched ? "Remove from watchlist" : "Watch event"}
+              aria-label={isWatched ? "Remove from watchlist" : "Watch event"}
             >
-              <FaStar className={cn("h-3.5 w-3.5", isWatched && "fill-amber-500")} />
+              <FaStar className={cn("h-4 w-4", isWatched && "fill-warning")} />
             </button>
           )}
           <ModerationButtons
@@ -192,14 +193,15 @@ export function EventCard({
             onToggleWatch(event._id);
           }}
           className={cn(
-            "absolute top-3 right-3 z-10 p-1.5 rounded-full border bg-background/80 backdrop-blur hover:bg-background transition-colors shadow-sm cursor-pointer",
+            "absolute right-3 top-3 z-10 rounded-full border bg-background/80 p-2.5 shadow-sm backdrop-blur transition-colors active:bg-accent",
             isWatched
-              ? "text-amber-500 border-amber-500/25 bg-amber-500/5 hover:bg-amber-500/10"
+              ? "border-warning/30 bg-warning/10 text-warning"
               : "text-muted-foreground hover:text-primary",
           )}
           title={isWatched ? "Remove from watchlist" : "Watch event"}
+          aria-label={isWatched ? "Remove from watchlist" : "Watch event"}
         >
-          <FaStar className={cn("h-4 w-4", isWatched && "fill-amber-500")} />
+          <FaStar className={cn("h-4 w-4", isWatched && "fill-warning")} />
         </button>
       )}
 
@@ -282,7 +284,7 @@ export function EventCard({
               href={event.originalUrl}
               target="_blank"
               title="View"
-              className="p-1.5 rounded-full border bg-background/80 backdrop-blur hover:bg-background transition-colors shrink-0 shadow-sm cursor-pointer text-muted-foreground hover:text-primary"
+              className="shrink-0 cursor-pointer rounded-full border bg-background/80 p-2.5 text-muted-foreground shadow-sm backdrop-blur transition-colors active:bg-accent hover:text-primary"
             >
               <FaArrowUpRightFromSquare className="h-3.5 w-3.5" />
             </Link>

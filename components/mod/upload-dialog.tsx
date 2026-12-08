@@ -126,7 +126,7 @@ export function UploadDialog({ open, onOpenChange }: UploadDialogProps) {
           {uploaded && (
             <div
               role="status"
-              className="rounded-md border border-emerald-600/40 bg-emerald-600/10 px-4 py-3 text-sm text-emerald-500"
+              className="rounded-md border border-success/40 bg-success/10 px-4 py-3 text-sm text-success"
             >
               Event uploaded. It is now live on the home page.
             </div>
