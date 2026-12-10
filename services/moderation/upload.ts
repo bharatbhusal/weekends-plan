@@ -1,6 +1,7 @@
 import { connectToDatabase } from "@/lib/mongodb";
 import { createIngester } from "@/services/ingestion/registry";
 import { resolveSourceFromUrl } from "@/lib/source-url";
+import { sourceConfigs } from "@/config/sources";
 import { generalizeCity } from "@/lib/city-aliases";
 import { logModAction } from "@/lib/mod-logs";
 import { NormalizedEvent } from "@/types/event";
@@ -56,9 +57,14 @@ export async function resolveEventUpload(
 ): Promise<NormalizedEvent> {
   const sourceId = resolveSourceFromUrl(rawUrl);
   if (!sourceId) {
+    throw new UploadError("INVALID_URL", "Paste a supported event URL.");
+  }
+
+  const source = sourceConfigs.find((config) => config.id === sourceId);
+  if (!source?.supportsUpload) {
     throw new UploadError(
-      "INVALID_URL",
-      "Paste a supported event URL (Luma, Meetup, Eventbrite, GoAvo, KonfHub).",
+      "UNSUPPORTED_UPLOAD",
+      "Uploads from this source are not supported.",
     );
   }
 

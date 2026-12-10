@@ -13,6 +13,8 @@ import {
 	ID_PREFIX,
 	DEFAULT_CATEGORY,
 	DEFAULT_LOCATION,
+	DESCRIPTION_CONCURRENCY,
+	PAGE_TIMEOUT_MS,
 } from "./luma.constants";
 
 interface RawGeoInfo {
@@ -94,6 +96,7 @@ export class LumaClient implements Ingester {
 			}
 		}
 
+		await this.fillDescriptions(allEvents);
 		return allEvents;
 	}
 
@@ -147,6 +150,7 @@ export class LumaClient implements Ingester {
 		if (!normalized) {
 			throw new Error("Luma event could not be normalized");
 		}
+		await this.fillDescription(normalized, rawUrl);
 		return normalized;
 	}
 
@@ -190,6 +194,37 @@ export class LumaClient implements Ingester {
 		}
 
 		return allEvents;
+	}
+
+	private async fillDescriptions(
+		events: NormalizedEvent[],
+	): Promise<void> {
+		await mapWithConcurrency(
+			events,
+			DESCRIPTION_CONCURRENCY,
+			(event) => this.fillDescription(event, event.originalUrl),
+		);
+	}
+
+	/**
+	 * The Luma API omits the event description; it only exists on the public
+	 * event page (embedded data or the og:description meta). Best effort.
+	 */
+	private async fillDescription(
+		event: NormalizedEvent,
+		pageUrl: string,
+	): Promise<void> {
+		if (event.description || !pageUrl) return;
+		try {
+			const res = await fetch(pageUrl, {
+				headers: { "User-Agent": HEADERS["User-Agent"] },
+				signal: AbortSignal.timeout(PAGE_TIMEOUT_MS),
+			});
+			if (!res.ok) return;
+			event.description = parseLumaDescription(await res.text());
+		} catch {
+			// Best effort: keep the event even if its page can't be read.
+		}
 	}
 
 	private normalize(
@@ -255,4 +290,110 @@ export class LumaClient implements Ingester {
 			updatedAt: new Date(),
 		};
 	}
+}
+
+async function mapWithConcurrency<T>(
+	items: T[],
+	limit: number,
+	fn: (item: T) => Promise<void>,
+): Promise<void> {
+	let index = 0;
+	const workers = Array.from(
+		{ length: Math.min(limit, items.length) },
+		async () => {
+			while (index < items.length) {
+				const current = index++;
+				await fn(items[current]);
+			}
+		},
+	);
+	await Promise.all(workers);
+}
+
+interface MirrorNode {
+	type?: string;
+	text?: string;
+	content?: MirrorNode[];
+}
+
+interface LumaPageData {
+	props?: {
+		pageProps?: {
+			initialData?: {
+				data?: { description_mirror?: MirrorNode };
+			};
+		};
+	};
+}
+
+const NEXT_DATA_RE =
+	/<script id="__NEXT_DATA__" type="application\/json">([\s\S]*?)<\/script>/;
+const META_TAG_RE = /<meta\b[^>]*>/gi;
+
+function attr(tag: string, name: string): string | undefined {
+	const match = tag.match(
+		new RegExp(`${name}\\s*=\\s*["']([^"']*)["']`, "i"),
+	);
+	return match?.[1];
+}
+
+function decodeEntities(value: string): string {
+	return value
+		.replace(/&#x([0-9a-f]+);/gi, (_, hex) =>
+			String.fromCodePoint(parseInt(hex, 16)),
+		)
+		.replace(/&#(\d+);/g, (_, dec) =>
+			String.fromCodePoint(parseInt(dec, 10)),
+		)
+		.replace(/&quot;/g, '"')
+		.replace(/&apos;|&#39;/g, "'")
+		.replace(/&lt;/g, "<")
+		.replace(/&gt;/g, ">")
+		.replace(/&nbsp;/g, " ")
+		.replace(/&amp;/g, "&");
+}
+
+function metaDescription(html: string): string {
+	for (const tag of html.match(META_TAG_RE) || []) {
+		const key = attr(tag, "property") || attr(tag, "name");
+		if (key?.toLowerCase() !== "og:description") continue;
+		const content = attr(tag, "content");
+		if (content) return decodeEntities(content).trim();
+	}
+	return "";
+}
+
+/** Flatten Luma's ProseMirror-style description document into plain text. */
+function mirrorToText(node: MirrorNode): string {
+	if (node.type === "text") return node.text ?? "";
+	const children = (node.content || []).map(mirrorToText).join("");
+	switch (node.type) {
+		case "paragraph":
+		case "heading":
+		case "blockquote":
+		case "code_block":
+			return `${children}\n\n`;
+		case "list_item":
+			return `- ${children.trim()}\n`;
+		case "hard_break":
+			return "\n";
+		default:
+			return children;
+	}
+}
+
+function parseLumaDescription(html: string): string {
+	const match = html.match(NEXT_DATA_RE);
+	if (match) {
+		try {
+			const data = JSON.parse(match[1]) as LumaPageData;
+			const mirror =
+				data?.props?.pageProps?.initialData?.data?.description_mirror;
+			const text = mirror ? mirrorToText(mirror).trim() : "";
+			if (text) return text;
+		} catch {
+			// Fall through to the meta description.
+		}
+	}
+	return metaDescription(html);
 }

@@ -16,6 +16,8 @@ interface EventModerationButtonsProps {
   blacklisted?: boolean;
   allowVerify?: boolean;
   allowBlacklist?: boolean;
+  onVerifiedChange?: (verified: boolean) => void;
+  onBlacklistChange?: (blacklisted: boolean) => void;
 }
 
 type PendingKind = "verify" | "unverify" | "blacklist" | "unblacklist";
@@ -34,6 +36,8 @@ export function EventModerationButtons({
   blacklisted = false,
   allowVerify = true,
   allowBlacklist = true,
+  onVerifiedChange,
+  onBlacklistChange,
 }: EventModerationButtonsProps) {
   const router = useRouter();
   const [pending, setPending] = useState<PendingAction | null>(null);
@@ -54,23 +58,29 @@ export function EventModerationButtons({
   async function confirm() {
     if (!pending) return;
 
-    let result: unknown;
-    switch (pending.kind) {
-      case "verify":
-        result = await verify.run(eventId, true);
-        break;
-      case "unverify":
-        result = await verify.run(eventId, false);
-        break;
-      case "blacklist":
-        result = await blacklist.run(eventId);
-        break;
-      case "unblacklist":
-        result = await unblacklist.run(eventId);
-        break;
+    if (pending.kind === "verify" || pending.kind === "unverify") {
+      const result = await verify.run(eventId, pending.kind === "verify");
+      if (result) {
+        onVerifiedChange?.(result.verified);
+        setPending(null);
+        router.refresh();
+      }
+      return;
     }
 
+    if (pending.kind === "blacklist") {
+      const result = await blacklist.run(eventId);
+      if (result) {
+        onBlacklistChange?.(true);
+        setPending(null);
+        router.refresh();
+      }
+      return;
+    }
+
+    const result = await unblacklist.run(eventId);
     if (result) {
+      onBlacklistChange?.(false);
       setPending(null);
       router.refresh();
     }

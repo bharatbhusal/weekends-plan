@@ -1,3 +1,6 @@
+"use client";
+
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { NormalizedEvent } from "@/types/event";
 import { formatDateRange } from "@/lib/utils";
@@ -19,6 +22,18 @@ export function ModEventRow({
   allowVerify = true,
   allowBlacklist = true,
 }: ModEventRowProps) {
+  const [verified, setVerified] = useState(!!event.verified);
+  const [blacklisted, setBlacklisted] = useState(!!event.blacklist);
+
+  // Re-sync when the server sends fresh data (e.g. after router.refresh()).
+  useEffect(() => {
+    setVerified(!!event.verified);
+  }, [event._id, event.verified]);
+
+  useEffect(() => {
+    setBlacklisted(!!event.blacklist);
+  }, [event._id, event.blacklist]);
+
   return (
     <div className="rounded-lg border border-border bg-card p-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
@@ -41,8 +56,8 @@ export function ModEventRow({
           )}
           <div className="flex flex-wrap items-center gap-2 pt-1 text-xs text-muted-foreground">
             <span className="capitalize">{event.sourceName}</span>
-            {event.verified && <Badge variant="success">Verified</Badge>}
-            {event.blacklist && <Badge variant="destructive">Blacklisted</Badge>}
+            {verified && <Badge variant="success">Verified</Badge>}
+            {blacklisted && <Badge variant="destructive">Blacklisted</Badge>}
             {reporterName && <span>by {reporterName}</span>}
           </div>
           {meta}
@@ -50,10 +65,12 @@ export function ModEventRow({
         <div className="sm:shrink-0">
           <EventModerationButtons
             eventId={event._id}
-            verified={!!event.verified}
-            blacklisted={!!event.blacklist}
+            verified={verified}
+            blacklisted={blacklisted}
             allowVerify={allowVerify}
             allowBlacklist={allowBlacklist}
+            onVerifiedChange={setVerified}
+            onBlacklistChange={setBlacklisted}
           />
         </div>
       </div>

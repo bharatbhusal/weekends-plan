@@ -1,8 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { NormalizedEvent } from "@/types/event";
-import { EventCard } from "@/components/event-card";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -24,49 +23,40 @@ interface UploadDialogProps {
 }
 
 export function UploadDialog({ open, onOpenChange }: UploadDialogProps) {
+  const router = useRouter();
   const [url, setUrl] = useState("");
-  const [preview, setPreview] = useState<NormalizedEvent | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState<"resolve" | "upload" | null>(null);
+  const [busy, setBusy] = useState(false);
   const [uploaded, setUploaded] = useState(false);
 
   function reset() {
     setUrl("");
-    setPreview(null);
     setError(null);
     setUploaded(false);
   }
 
-  async function call(path: string) {
-    const mode = path.endsWith("resolve") ? "resolve" : "upload";
-    setBusy(mode);
+  async function upload() {
+    setBusy(true);
     setError(null);
     setUploaded(false);
     try {
-      const res = await fetch(path, {
+      const res = await fetch("/api/mod/upload", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ url }),
       });
-      const body: ApiErrorBody & { event?: NormalizedEvent } = await res
-        .json()
-        .catch(() => ({}));
+      const body: ApiErrorBody = await res.json().catch(() => ({}));
       if (!res.ok) {
         setError(body.error?.message ?? "Request failed.");
-        if (mode === "resolve") setPreview(null);
         return;
       }
-      if (mode === "resolve") {
-        setPreview(body.event ?? null);
-      } else {
-        setPreview(null);
-        setUploaded(true);
-        setUrl("");
-      }
+      setUploaded(true);
+      setUrl("");
+      router.refresh();
     } catch {
       setError("Network error. Try again.");
     } finally {
-      setBusy(null);
+      setBusy(false);
     }
   }
 
@@ -79,14 +69,13 @@ export function UploadDialog({ open, onOpenChange }: UploadDialogProps) {
       }}
     >
       <DialogContent
-        className="max-h-[85dvh] max-w-2xl overflow-y-auto overscroll-contain"
+        className="max-w-2xl"
         onOpenAutoFocus={(event) => event.preventDefault()}
       >
         <DialogHeader>
           <DialogTitle>Upload event</DialogTitle>
           <DialogDescription>
-            Paste a Luma, Meetup, Eventbrite, GoAvo or KonfHub event page URL.
-            FOSS United and Communitie are not supported.
+            Paste the event page URL and we&apos;ll fetch the details for you.
           </DialogDescription>
         </DialogHeader>
 
@@ -95,7 +84,7 @@ export function UploadDialog({ open, onOpenChange }: UploadDialogProps) {
             className="flex flex-col gap-2 sm:flex-row"
             onSubmit={(event) => {
               event.preventDefault();
-              if (url.trim()) call("/api/mod/upload/resolve");
+              if (url.trim() && !busy) upload();
             }}
           >
             <label htmlFor="upload-url" className="sr-only">
@@ -106,11 +95,11 @@ export function UploadDialog({ open, onOpenChange }: UploadDialogProps) {
               type="url"
               value={url}
               onChange={(event) => setUrl(event.target.value)}
-              placeholder="https://lu.ma/… or https://konfhub.com/…"
+              placeholder="https://lu.ma/… or https://community.uipath.com/…"
               className="flex-1"
             />
-            <Button type="submit" disabled={!url.trim() || busy !== null}>
-              {busy === "resolve" ? "Fetching…" : "Fetch preview"}
+            <Button type="submit" disabled={!url.trim() || busy}>
+              {busy ? "Uploading…" : "Upload"}
             </Button>
           </form>
 
@@ -129,27 +118,6 @@ export function UploadDialog({ open, onOpenChange }: UploadDialogProps) {
               className="rounded-md border border-success/40 bg-success/10 px-4 py-3 text-sm text-success"
             >
               Event uploaded. It is now live on the home page.
-            </div>
-          )}
-
-          {preview && (
-            <div className="space-y-3">
-              <EventCard event={preview} />
-              <div className="flex flex-wrap items-center gap-2">
-                <Button
-                  onClick={() => call("/api/mod/upload")}
-                  disabled={busy !== null}
-                >
-                  {busy === "upload" ? "Uploading…" : "Confirm upload"}
-                </Button>
-                <Button
-                  variant="outline"
-                  onClick={() => setPreview(null)}
-                  disabled={busy !== null}
-                >
-                  Discard
-                </Button>
-              </div>
             </div>
           )}
         </div>

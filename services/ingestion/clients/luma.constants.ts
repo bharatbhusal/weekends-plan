@@ -23,3 +23,7 @@ export const SOURCE_NAME = "luma";
 export const ID_PREFIX = "luma";
 export const DEFAULT_CATEGORY = "Community";
 export const DEFAULT_LOCATION = "Online / Virtual";
+
+/** Event descriptions are only on the event page, so enrich a bounded batch. */
+export const DESCRIPTION_CONCURRENCY = 5;
+export const PAGE_TIMEOUT_MS = 15000;

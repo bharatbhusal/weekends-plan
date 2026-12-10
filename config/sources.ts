@@ -6,6 +6,7 @@ export const sourceConfigs: SourceConfig[] = [
 		name: "Luma",
 		type: "API",
 		enabled: true,
+		supportsUpload: true,
 		color: "purple",
 	},
 	{
@@ -13,6 +14,7 @@ export const sourceConfigs: SourceConfig[] = [
 		name: "FOSS",
 		type: "RSS",
 		enabled: true,
+		supportsUpload: false,
 		color: "emerald",
 	},
 	{
@@ -20,6 +22,7 @@ export const sourceConfigs: SourceConfig[] = [
 		name: "Meetup",
 		type: "API",
 		enabled: true,
+		supportsUpload: true,
 		color: "red",
 	},
 	{
@@ -27,6 +30,7 @@ export const sourceConfigs: SourceConfig[] = [
 		name: "Eventbrite",
 		type: "API",
 		enabled: true,
+		supportsUpload: true,
 		color: "orange",
 	},
 	{
@@ -34,6 +38,7 @@ export const sourceConfigs: SourceConfig[] = [
 		name: "GoAvo",
 		type: "API",
 		enabled: true,
+		supportsUpload: true,
 		color: "teal",
 	},
 	{
@@ -41,6 +46,7 @@ export const sourceConfigs: SourceConfig[] = [
 		name: "Communitie",
 		type: "SCRAPE",
 		enabled: false,
+		supportsUpload: false,
 		color: "pink",
 	},
 	{
@@ -48,7 +54,16 @@ export const sourceConfigs: SourceConfig[] = [
 		name: "KonfHub",
 		type: "API",
 		enabled: true,
+		supportsUpload: true,
 		color: "blue",
+	},
+	{
+		id: "uipath",
+		name: "UiPath",
+		type: "API",
+		enabled: true,
+		supportsUpload: true,
+		color: "orange",
 	},
 ];
 
@@ -60,16 +75,13 @@ export interface SourceStyle {
 }
 
 export function getSourceStyle(sourceName: string): SourceStyle {
-	const config = sourceConfigs.find(
-		(c) => c.id === sourceName.toLowerCase(),
-	);
+	const config = sourceConfigs.find((c) => c.id === sourceName.toLowerCase());
 	const label = config?.name || sourceName;
 	const color = config?.color || "muted";
 	if (color === "muted") {
 		return {
 			label,
-			badgeClass:
-				"border-transparent bg-secondary text-secondary-foreground",
+			badgeClass: "border-transparent bg-secondary text-secondary-foreground",
 			gradient: "from-muted to-muted/50",
 			initial: label.charAt(0).toUpperCase() || "?",
 		};

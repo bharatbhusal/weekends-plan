@@ -1,16 +1,14 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { FaCalendar, FaGlobe, FaMapPin, FaPlus, FaThLarge, FaTimes } from "react-icons/fa";
+import { FaCalendar, FaMapPin, FaPlus, FaThLarge, FaTimes } from "react-icons/fa";
 
 interface FilterState {
-  sources: string[];
   cities: string[];
   eventType: "in-person" | "online" | "";
 }
 
 interface EventFiltersProps {
-  sources: string[];
   cities: string[];
   filters: FilterState;
   onFiltersChange: (filters: FilterState) => void;
@@ -21,7 +19,6 @@ interface EventFiltersProps {
 }
 
 export function EventFilters({
-  sources,
   cities,
   filters,
   onFiltersChange,
@@ -32,14 +29,13 @@ export function EventFilters({
 }: EventFiltersProps) {
   const clearAll = () => {
     onFiltersChange({
-      sources: [],
       cities: [],
       eventType: "",
     });
   };
 
   const hasActiveFilters =
-    filters.sources.length > 0 || filters.cities.length > 0 || filters.eventType !== "";
+    filters.cities.length > 0 || filters.eventType !== "";
 
   return (
     <div className="space-y-4">
@@ -101,31 +97,6 @@ export function EventFilters({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="relative flex-1">
-            <FaGlobe className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground pointer-events-none" />
-            <select
-              className="h-9 w-full rounded-md border border-input bg-background pl-8 pr-8 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring appearance-none bg-[length:16px] bg-[right_8px_center] bg-no-repeat"
-              style={{
-                backgroundImage:
-                  "url(\"data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' stroke='%23909090' viewBox='0 0 24 24'%3e%3cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'/%3e%3c/svg%3e\")",
-              }}
-              value={filters.sources[0] || ""}
-              onChange={(e) =>
-                onFiltersChange({
-                  ...filters,
-                  sources: e.target.value ? [e.target.value] : [],
-                })
-              }
-            >
-              <option value="">All sources</option>
-              {sources.map((source) => (
-                <option key={source} value={source}>
-                  {source.charAt(0).toUpperCase() + source.slice(1)}
-                </option>
-              ))}
-            </select>
-          </div>
-
           <div className="relative flex-1">
             <select
               className="h-9 w-full rounded-md border border-input bg-background pl-3 pr-8 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring appearance-none bg-[length:16px] bg-[right_8px_center] bg-no-repeat"

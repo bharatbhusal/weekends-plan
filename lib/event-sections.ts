@@ -7,7 +7,6 @@ import {
 } from "@/lib/date-utils";
 
 export interface EventFiltersState {
-  sources: string[];
   cities: string[];
   eventType: "in-person" | "online" | "";
 }
@@ -48,13 +47,6 @@ export function filterEvents(
     )
     .filter((event) => {
       if (
-        filters.sources.length > 0 &&
-        !filters.sources.includes(event.sourceName)
-      ) {
-        return false;
-      }
-
-      if (
         filters.cities.length > 0 &&
         !filters.cities.includes(generalizeCity(event.location.city) || "")
       ) {
@@ -72,6 +64,19 @@ export function filterEvents(
     });
 }
 
+/** Verified events first, then chronological so what's happening now leads. */
+export function byVerifiedThenStart(
+  a: NormalizedEvent,
+  b: NormalizedEvent,
+): number {
+  const verifiedDiff = Number(!!b.verified) - Number(!!a.verified);
+  if (verifiedDiff !== 0) return verifiedDiff;
+  return (
+    new Date(a.startDateTime).getTime() -
+    new Date(b.startDateTime).getTime()
+  );
+}
+
 /** Group events into dated sections, watchlist first. */
 export function buildSections(
   filteredEvents: NormalizedEvent[],
@@ -81,7 +86,7 @@ export function buildSections(
   const map = new Map<string, NormalizedEvent[]>();
   const staticKeys: string[] = [];
 
-  for (const event of filteredEvents) {
+  for (const event of [...filteredEvents].sort(byVerifiedThenStart)) {
     const section = sectionOf(event, now);
     let list = map.get(section.key);
     if (!list) {
@@ -95,7 +100,11 @@ export function buildSections(
   const ordered: EventSectionGroup[] = [];
 
   if (watchedEvents.length > 0) {
-    ordered.push({ label: "Watchlist", key: "watch", events: watchedEvents });
+    ordered.push({
+      label: "Watchlist",
+      key: "watch",
+      events: [...watchedEvents].sort(byVerifiedThenStart),
+    });
   }
 
   for (const key of SECTION_ORDER) {

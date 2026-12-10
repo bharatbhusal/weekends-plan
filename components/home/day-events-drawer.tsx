@@ -12,9 +12,11 @@ import {
   DrawerTitle,
 } from "@/components/ui/drawer";
 import { EventList } from "@/components/event-list";
+import { isEventOnDay } from "@/lib/date-utils";
 
 interface DayEventsDrawerProps {
-  selection: { date: Date; events: NormalizedEvent[] } | null;
+  date: Date | null;
+  events: NormalizedEvent[];
   onOpenChange: (open: boolean) => void;
   watchedIds: string[];
   canModerate?: boolean;
@@ -24,7 +26,8 @@ interface DayEventsDrawerProps {
 }
 
 export function DayEventsDrawer({
-  selection,
+  date,
+  events,
   onOpenChange,
   watchedIds,
   canModerate,
@@ -32,17 +35,22 @@ export function DayEventsDrawer({
   onBlacklist,
   onVerify,
 }: DayEventsDrawerProps) {
+  // Derive from the live event list so verify/blacklist updates show at once.
+  const dayEvents = date
+    ? events.filter((event) => isEventOnDay(event, date))
+    : [];
+
   return (
-    <Drawer open={!!selection} onOpenChange={onOpenChange}>
+    <Drawer open={!!date} onOpenChange={onOpenChange}>
       <DrawerContent className="max-h-[85vh]">
         <div className="mx-auto flex w-full max-w-7xl flex-col items-center overflow-y-auto px-6 py-4">
           <DrawerHeader className="px-0">
             <DrawerTitle className="text-xl">
               Events on{" "}
-              {selection
+              {date
                 ? new Intl.DateTimeFormat("en-IN", {
                     dateStyle: "full",
-                  }).format(selection.date)
+                  }).format(date)
                 : ""}
             </DrawerTitle>
             <DrawerDescription className="px-0">
@@ -50,16 +58,22 @@ export function DayEventsDrawer({
             </DrawerDescription>
           </DrawerHeader>
 
-          {selection && (
-            <div className="py-4">
-              <EventList
-                events={selection.events}
-                watchedIds={watchedIds}
-                onToggleWatch={onToggleWatch}
-                canModerate={canModerate}
-                onBlacklist={onBlacklist}
-                onVerify={onVerify}
-              />
+          {date && (
+            <div className="w-full py-4">
+              {dayEvents.length > 0 ? (
+                <EventList
+                  events={dayEvents}
+                  watchedIds={watchedIds}
+                  onToggleWatch={onToggleWatch}
+                  canModerate={canModerate}
+                  onBlacklist={onBlacklist}
+                  onVerify={onVerify}
+                />
+              ) : (
+                <p className="text-sm text-muted-foreground">
+                  No events on this day.
+                </p>
+              )}
             </div>
           )}
 

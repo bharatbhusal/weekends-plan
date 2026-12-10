@@ -2,7 +2,7 @@
 
 ## System Overview
 
-Weekends Plan is a server-rendered Next.js application that aggregates tech events from multiple platforms (Luma, Meetup, FOSS United, Eventbrite) into a unified, filterable feed. Events are ingested via a scheduled GitHub Actions pipeline, stored in MongoDB Atlas, and served via Next.js App Router with Incremental Static Regeneration (ISR).
+Weekends Plan is a server-rendered Next.js application that aggregates tech events from multiple platforms (Luma, Meetup, FOSS United, Eventbrite, UiPath Community) into a unified, filterable feed. Events are ingested via a scheduled GitHub Actions pipeline, stored in MongoDB Atlas, and served via Next.js App Router with Incremental Static Regeneration (ISR).
 
 ## Tech Stack
 
@@ -26,6 +26,7 @@ graph TB
         MEETUP[Meetup.com Scrape]
         FOSS[FOSS United RSS]
         EVB[Eventbrite Scrape]
+        UIP[UiPath Community API]
     end
 
     subgraph "GitHub Actions (Scheduled)"
@@ -47,6 +48,7 @@ graph TB
     MEETUP -->|__NEXT_DATA__ scrape| INGEST
     FOSS -->|RSS feed| INGEST
     EVB -->|JSON-LD scrape| INGEST
+    UIP -->|Bevy JSON API| INGEST
 
     INGEST -->|dedup + upsert| DB
     INGEST -->|trigger| REVAL

@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { NormalizedEvent } from "@/types/event";
 import { EventFilters } from "@/components/event-filters";
-import { LoadingSkeleton } from "@/components/loading-skeleton";
 import { EmptyState } from "@/components/empty-state";
 import { UploadDialog } from "@/components/mod/upload-dialog";
 import { HomeHeader } from "@/components/home/home-header";
@@ -14,7 +13,7 @@ import {
   GridPagination,
 } from "@/components/home/pagination-controls";
 import { DayEventsDrawer } from "@/components/home/day-events-drawer";
-import { BlacklistDrawer } from "@/components/home/blacklist-drawer";
+import { BlacklistDialog } from "@/components/home/blacklist-dialog";
 import { VerifyDialog } from "@/components/home/verify-dialog";
 import { usePreferences } from "@/lib/use-preferences";
 import { DEFAULT_PREFERENCES, toFilters } from "@/types/preferences";
@@ -25,7 +24,6 @@ import { useEventSections } from "@/hooks/use-event-sections";
 
 interface HomePageClientProps {
   initialEvents: NormalizedEvent[];
-  initialSources: string[];
   initialCities: string[];
   title?: string;
   user?: {
@@ -37,7 +35,6 @@ interface HomePageClientProps {
 
 export function HomePageClient({
   initialEvents,
-  initialSources,
   initialCities,
   title = "Weekends Plan",
   user,
@@ -61,10 +58,7 @@ export function HomePageClient({
     null,
   );
   const [uploadOpen, setUploadOpen] = useState(false);
-  const [selectedDayEvents, setSelectedDayEvents] = useState<{
-    date: Date;
-    events: NormalizedEvent[];
-  } | null>(null);
+  const [selectedDay, setSelectedDay] = useState<Date | null>(null);
 
   const canModerate = isModerator(user?.role);
   const { watchedIds, toggleWatch } = useWatchedEvents(initialEvents);
@@ -128,7 +122,6 @@ export function HomePageClient({
 
   const handleFiltersChange = useCallback(
     (next: {
-      sources: string[];
       cities: string[];
       eventType: "in-person" | "online" | "";
     }) => {
@@ -166,7 +159,6 @@ export function HomePageClient({
 
       <main className="mx-auto max-w-7xl px-4 py-4 sm:px-6 lg:px-8">
         <EventFilters
-          sources={initialSources}
           cities={initialCities}
           filters={filters}
           onFiltersChange={handleFiltersChange}
@@ -178,9 +170,9 @@ export function HomePageClient({
 
         <div className="mt-2">
           {initialEvents.length === 0 ? (
-            <LoadingSkeleton
-              view={view === "calendar" ? "grid" : view}
-              count={8}
+            <EmptyState
+              title="No events yet"
+              description="Events will show up here once they are published. Check back soon."
             />
           ) : !isCalendar && (!currentPage || totalVisible === 0) ? (
             <EmptyState
@@ -224,9 +216,7 @@ export function HomePageClient({
                   weekendEvents={weekendEvents}
                   currentMonth={calendar.currentMonth}
                   onMonthChange={calendar.setCurrentMonth}
-                  onSelectDayEvents={(date, events) =>
-                    setSelectedDayEvents({ date, events })
-                  }
+                  onSelectDay={(date) => setSelectedDay(date)}
                   {...moderationProps}
                 />
               ) : (
@@ -243,14 +233,15 @@ export function HomePageClient({
       </main>
 
       <DayEventsDrawer
-        selection={selectedDayEvents}
+        date={selectedDay}
+        events={filteredEvents}
         onOpenChange={(open) => {
-          if (!open) setSelectedDayEvents(null);
+          if (!open) setSelectedDay(null);
         }}
         {...moderationProps}
       />
 
-      <BlacklistDrawer
+      <BlacklistDialog
         target={blacklistTarget}
         onOpenChange={(open) => {
           if (!open) setBlacklistTarget(null);

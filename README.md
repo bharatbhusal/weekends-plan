@@ -47,7 +47,7 @@ Workflows (GitHub Actions)      Vercel (Next.js)
 app/                  Next.js App Router (pages, layouts, API routes)
 components/           React components (cards, filters, UI primitives)
 components/ui/        shadcn/ui primitives
-config/               Source configuration (Luma, Meetup, FOSS, Eventbrite)
+config/               Source configuration (Luma, Meetup, FOSS, Eventbrite, UiPath)
 lib/                  Shared utilities (MongoDB client, date utils, city aliases, hashing)
 services/ingestion/   Ingestion pipeline (clients, registry, orchestrator, location cleaner)
 services/             Deduplication engine

@@ -21,7 +21,7 @@ export function VerifyDialog({
 
   async function confirm() {
     if (!target) return;
-    const result = await mutation.run(target._id, verified);
+    const result = await mutation.run(target._id, !verified);
     if (result) {
       onVerified(target._id, result.verified);
       onOpenChange(false);

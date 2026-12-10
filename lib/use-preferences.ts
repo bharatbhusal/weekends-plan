@@ -14,10 +14,6 @@ function migrate(raw: string): Partial<Preferences> {
   if (typeof parsed.city === "string") migrated.city = parsed.city;
   else if (Array.isArray(parsed.cities)) migrated.city = parsed.cities[0] ?? "";
 
-  if (typeof parsed.source === "string") migrated.source = parsed.source;
-  else if (Array.isArray(parsed.sources))
-    migrated.source = parsed.sources[0] ?? "";
-
   if (
     parsed.eventType === "in-person" ||
     parsed.eventType === "online" ||

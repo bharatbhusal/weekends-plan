@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { sourceConfigs } from "@/config/sources";
 import { usePreferences } from "@/lib/use-preferences";
 import { DEFAULT_PREFERENCES, Preferences } from "@/types/preferences";
 import { Button } from "@/components/ui/button";
@@ -52,8 +51,6 @@ export function PreferencesForm({ cities }: PreferencesFormProps) {
     setDraft((prev) => ({ ...prev, ...patch }));
   };
 
-  const enabledSources = sourceConfigs.filter((source) => source.enabled);
-
   return (
     <div className="space-y-5">
       <div className="grid gap-4 sm:grid-cols-2">
@@ -68,22 +65,6 @@ export function PreferencesForm({ cities }: PreferencesFormProps) {
             {cities.map((city) => (
               <option key={city} value={city}>
                 {city}
-              </option>
-            ))}
-          </select>
-        </Field>
-
-        <Field id="pref-source" label="Source">
-          <select
-            id="pref-source"
-            className={SELECT_CLASS}
-            value={draft.source}
-            onChange={(event) => update({ source: event.target.value })}
-          >
-            <option value="">All sources</option>
-            {enabledSources.map((source) => (
-              <option key={source.id} value={source.id}>
-                {source.name}
               </option>
             ))}
           </select>
