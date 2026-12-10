@@ -9,7 +9,7 @@ interface CalendarPanelProps {
   weekendEvents: NormalizedEvent[];
   currentMonth: Date;
   onMonthChange: (date: Date) => void;
-  onSelectDayEvents: (date: Date, events: NormalizedEvent[]) => void;
+  onSelectDay: (date: Date) => void;
   watchedIds: string[];
   canModerate?: boolean;
   onToggleWatch: (id: string) => void;
@@ -22,7 +22,7 @@ export function CalendarPanel({
   weekendEvents,
   currentMonth,
   onMonthChange,
-  onSelectDayEvents,
+  onSelectDay,
   watchedIds,
   canModerate,
   onToggleWatch,
@@ -35,7 +35,7 @@ export function CalendarPanel({
         events={events}
         currentMonth={currentMonth}
         onMonthChange={onMonthChange}
-        onSelectDayEvents={onSelectDayEvents}
+        onSelectDay={onSelectDay}
       />
 
       {weekendEvents.length > 0 && (

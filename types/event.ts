@@ -38,5 +38,7 @@ export interface SourceConfig {
 	name: string;
 	type: IngestType;
 	enabled: boolean;
+	/** Moderators can upload individual events from this source's URLs. */
+	supportsUpload: boolean;
 	color?: string;
 }

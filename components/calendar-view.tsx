@@ -4,38 +4,22 @@ import * as React from "react";
 import { DayPicker, DayProps } from "react-day-picker";
 import { NormalizedEvent } from "@/types/event";
 import { cn } from "@/lib/utils";
-import { isSameDay, startOfDay } from "date-fns";
+import { isSameDay } from "date-fns";
+import { isEventOnDay } from "@/lib/date-utils";
 
 interface CalendarViewProps {
   events: NormalizedEvent[];
   currentMonth: Date;
   onMonthChange: (date: Date) => void;
-  onSelectDayEvents: (date: Date, events: NormalizedEvent[]) => void;
+  onSelectDay: (date: Date) => void;
 }
 
 export function CalendarView({
   events,
   currentMonth,
   onMonthChange,
-  onSelectDayEvents,
+  onSelectDay,
 }: CalendarViewProps) {
-  // Helper to determine if an event occurs on a specific day (checks both start and span to end)
-  const isEventOnDay = React.useCallback((event: NormalizedEvent, day: Date) => {
-    const eventStart = startOfDay(new Date(event.startDateTime));
-    const targetDay = startOfDay(day);
-
-    if (isSameDay(eventStart, targetDay)) {
-      return true;
-    }
-
-    if (event.endDateTime) {
-      const eventEnd = startOfDay(new Date(event.endDateTime));
-      return targetDay >= eventStart && targetDay <= eventEnd;
-    }
-
-    return false;
-  }, []);
-
   // Custom Day Cell Component
   const CustomDay = React.useCallback(
     ({ date, displayMonth }: DayProps) => {
@@ -47,7 +31,7 @@ export function CalendarView({
 
       const handleCellClick = () => {
         if (dayEvents.length > 0) {
-          onSelectDayEvents(date, dayEvents);
+          onSelectDay(date);
         }
       };
 
@@ -107,7 +91,7 @@ export function CalendarView({
         </div>
       );
     },
-    [events, isEventOnDay, onSelectDayEvents],
+    [events, onSelectDay],
   );
 
   return (

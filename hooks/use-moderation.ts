@@ -7,7 +7,7 @@ export function useVerifyEvent() {
   return useMutation((id: string, verified: boolean) =>
     apiFetch<{ ok: boolean; verified: boolean }>(
       `/api/mod/events/${id}/verify`,
-      { method: verified ? "DELETE" : "POST" },
+      { method: verified ? "POST" : "DELETE" },
     ),
   );
 }

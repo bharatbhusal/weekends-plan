@@ -27,6 +27,23 @@ function endOfMonth(date: Date): Date {
 	return d;
 }
 
+export function isEventOnDay(
+	event: { startDateTime: Date | string; endDateTime?: Date | string },
+	day: Date,
+): boolean {
+	const eventStart = startOfDay(new Date(event.startDateTime));
+	const targetDay = startOfDay(day);
+
+	if (isSameDay(eventStart, targetDay)) return true;
+
+	if (event.endDateTime) {
+		const eventEnd = startOfDay(new Date(event.endDateTime));
+		return targetDay >= eventStart && targetDay <= eventEnd;
+	}
+
+	return false;
+}
+
 export interface EventSection {
 	label: string;
 	key: string;

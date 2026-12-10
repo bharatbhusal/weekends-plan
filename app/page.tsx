@@ -9,9 +9,6 @@ export default async function Page() {
 	const events = await getEvents("municipal_events");
 	const session = await auth();
 
-	const sources = Array.from(
-		new Set(events.map((e) => e.sourceName)),
-	);
 	const cities = Array.from(
 		new Set(
 			events
@@ -23,7 +20,6 @@ export default async function Page() {
 	return (
 		<HomePageClient
 			initialEvents={events}
-			initialSources={sources}
 			initialCities={cities}
 			title="Weekends Plan"
 			user={

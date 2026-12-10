@@ -7,6 +7,7 @@ import {
   EventFiltersState,
   buildPages,
   buildSections,
+  byVerifiedThenStart,
   filterEvents,
 } from "@/lib/event-sections";
 
@@ -27,7 +28,10 @@ export function useEventSections({
   watchedIds,
 }: UseEventSectionsArgs) {
   const filteredEvents = useMemo(
-    () => filterEvents(events, filters, hiddenIds, verifiedOverrides),
+    () =>
+      filterEvents(events, filters, hiddenIds, verifiedOverrides).sort(
+        byVerifiedThenStart,
+      ),
     [events, filters, hiddenIds, verifiedOverrides],
   );
 
