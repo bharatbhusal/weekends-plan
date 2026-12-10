@@ -6,6 +6,7 @@ import { FossClient } from "./clients/foss";
 import { GoavoClient } from "./clients/goavo";
 import { CommunitieClient } from "./clients/communitie";
 import { KonfhubClient } from "./clients/konfhub";
+import { UipathClient } from "./clients/uipath";
 
 const INGESTERS: Record<string, new () => Ingester> = {
 	luma: LumaClient,
@@ -15,6 +16,7 @@ const INGESTERS: Record<string, new () => Ingester> = {
 	goavo: GoavoClient,
 	communitie: CommunitieClient,
 	konfhub: KonfhubClient,
+	uipath: UipathClient,
 };
 
 export function createIngester(

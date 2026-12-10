@@ -63,6 +63,7 @@ graph TB
         MEETUP[clients/meetup.ts]
         FOSS[clients/foss.ts]
         EVB[clients/eventbrite.ts]
+        UIP[clients/uipath.ts]
     end
 
     subgraph "Shared Services"
@@ -81,6 +82,7 @@ graph TB
     REG --> MEETUP
     REG --> FOSS
     REG --> EVB
+    REG --> UIP
     ORCH --> CITY
     ORCH --> DEDUP
     ORCH --> LOC
@@ -131,6 +133,17 @@ graph TB
 | **Categories** | science--tech, tech, business |
 | **Timeout** | 15 seconds |
 | **Status** | **Disabled** in config |
+
+### UiPath Community (API)
+
+| Property | Value |
+|---|---|
+| **Type** | API (`IngestType: "API"`) |
+| **Method** | Public Bevy JSON API: `GET community.uipath.com/api/event/` with a rolling date window (7 days back, 90 days ahead), following `links.next` |
+| **Scope** | Chapters with `chapter.country === "IN"` only |
+| **Fields** | id, title, description (HTML), start/end dates (timezone-aware), url, event type, chapter |
+| **Uploads** | `fetchOne` resolves a single event via the slug in the event URL and `GET /api/event_slim/<slug>/` |
+| **Status** | Enabled |
 
 ## ISR Revalidation
 

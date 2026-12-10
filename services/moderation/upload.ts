@@ -58,7 +58,7 @@ export async function resolveEventUpload(
   if (!sourceId) {
     throw new UploadError(
       "INVALID_URL",
-      "Paste a supported event URL (Luma, Meetup, Eventbrite, GoAvo, KonfHub).",
+      "Paste a supported event URL (Luma, Meetup, Eventbrite, GoAvo, KonfHub, UiPath).",
     );
   }
 

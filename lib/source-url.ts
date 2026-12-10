@@ -3,7 +3,8 @@ export type UploadSourceId =
   | "meetup"
   | "eventbrite"
   | "goavo"
-  | "konfhub";
+  | "konfhub"
+  | "uipath";
 
 export const UPLOAD_SOURCE_IDS: UploadSourceId[] = [
   "luma",
@@ -11,6 +12,7 @@ export const UPLOAD_SOURCE_IDS: UploadSourceId[] = [
   "eventbrite",
   "goavo",
   "konfhub",
+  "uipath",
 ];
 
 /**
@@ -33,5 +35,6 @@ export function resolveSourceFromUrl(rawUrl: string): UploadSourceId | null {
   }
   if (host === "goavo.ai") return "goavo";
   if (host === "konfhub.com") return "konfhub";
+  if (host === "community.uipath.com") return "uipath";
   return null;
 }

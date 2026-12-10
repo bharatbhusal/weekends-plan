@@ -124,6 +124,19 @@ const CITY_ALIASES: [string, string[]][] = [
     ],
   ],
   [
+    "Ahmedabad",
+    [
+      "ahmedabad",
+      "amdavad",
+      "vastrapur",
+      "bodakdev",
+      "bopal",
+      "sarkhej",
+      "sg highway",
+      "sghighway",
+    ],
+  ],
+  [
     "Chennai",
     [
       "chennai",
